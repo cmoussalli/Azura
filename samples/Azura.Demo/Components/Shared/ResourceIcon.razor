@@ -1,0 +1,6 @@
+<AzIcon Name="@Resource.Icon" Size="Size" Color="@Resource.Color" />
+
+@code {
+    [Parameter, EditorRequired] public Resource Resource { get; set; } = default!;
+    [Parameter] public int Size { get; set; } = 16;
+}

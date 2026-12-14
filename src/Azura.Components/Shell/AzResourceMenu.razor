@@ -1,0 +1,48 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<nav class="@Cls("az-rmenu")" style="@Style" aria-label="@AriaLabel" @attributes="AdditionalAttributes">
+    @if (ShowSearch)
+    {
+        <div class="az-rmenu__search">
+            <AzSearchBox Value="@_filter" ValueChanged="SetFilter" Placeholder="Search" AriaLabel="Search menu" />
+        </div>
+    }
+    <div class="az-rmenu__items" data-az-nav="vertical">
+        <CascadingValue Value="_state">@ChildContent</CascadingValue>
+    </div>
+</nav>
+
+@code {
+    private string _filter = "";
+    private AzResourceMenuState _state = default!;
+
+    /// <summary>Key of the selected item.</summary>
+    [Parameter] public string? SelectedKey { get; set; }
+    /// <summary>Raised when an item is selected.</summary>
+    [Parameter] public EventCallback<string> SelectedKeyChanged { get; set; }
+    /// <summary>Shows the filter box.</summary>
+    [Parameter] public bool ShowSearch { get; set; } = true;
+    /// <summary>Accessible label.</summary>
+    [Parameter] public string AriaLabel { get; set; } = "Resource menu";
+    /// <summary>Menu items and groups (<c>AzResourceMenuItem</c>, <c>AzResourceMenuGroup</c>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (_state is null || _state.SelectedKey != SelectedKey || _state.Filter != _filter) _state = new AzResourceMenuState(_filter, SelectedKey, Select);
+    }
+
+    private void SetFilter(string? text)
+    {
+        _filter = text?.Trim() ?? "";
+        OnParametersSet();
+    }
+
+    private async Task Select(string key)
+    {
+        SelectedKey = key;
+        OnParametersSet();
+        await SelectedKeyChanged.InvokeAsync(key);
+        StateHasChanged();
+    }
+}

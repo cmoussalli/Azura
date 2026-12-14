@@ -1,0 +1,130 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<div class="@Cls("az-tree")" style="@Style" role="tree" aria-label="@AriaLabel" data-az-nav="vertical" @attributes="AdditionalAttributes">
+    @RenderNodes(Nodes, 0)
+</div>
+
+@code {
+    /// <summary>The root nodes.</summary>
+    [Parameter, EditorRequired] public IList<AzTreeNode> Nodes { get; set; } = [];
+    /// <summary>Loads the children of a node with <c>HasChildren</c> the first time it is expanded.</summary>
+    [Parameter] public Func<AzTreeNode, Task<IEnumerable<AzTreeNode>>>? LoadChildren { get; set; }
+    /// <summary>Shows a checkbox on every node. Checking a node checks its descendants.</summary>
+    [Parameter] public bool ShowCheckboxes { get; set; }
+    /// <summary>The selected node.</summary>
+    [Parameter] public AzTreeNode? SelectedNode { get; set; }
+    /// <summary>Raised when a node is selected.</summary>
+    [Parameter] public EventCallback<AzTreeNode?> SelectedNodeChanged { get; set; }
+    /// <summary>Raised when a node's checked state changes.</summary>
+    [Parameter] public EventCallback<AzTreeNode> OnCheckedChanged { get; set; }
+    /// <summary>Raised when a node is expanded or collapsed.</summary>
+    [Parameter] public EventCallback<AzTreeNode> OnExpandedChanged { get; set; }
+    /// <summary>Accessible label.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    private RenderFragment RenderNodes(IList<AzTreeNode> nodes, int level) => @<text>
+        @foreach (var item in nodes)
+        {
+            var node = item;
+            var expandable = node.Children.Count > 0 || (node.HasChildren && !node.Loaded);
+            <div class="az-tree__item" role="treeitem" aria-expanded="@(expandable ? (node.Expanded ? "true" : "false") : null)" aria-selected="@(node == SelectedNode ? "true" : "false")" aria-level="@(level + 1)">
+                <div class="az-tree__row @(node == SelectedNode ? "az-tree__row--selected" : null)" style="padding-left:@(level * 16 + 4)px">
+                    @if (expandable)
+                    {
+                        <button type="button" class="az-tree__toggle" tabindex="-1" aria-label="@(node.Expanded ? "Collapse" : "Expand")" @onclick="() => Toggle(node)">
+                            <AzIcon Name="@(node.Expanded ? AzIcons.ChevronDown : AzIcons.ChevronRight)" Size="10" />
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="az-tree__toggle"></span>
+                    }
+                    @if (ShowCheckboxes)
+                    {
+                        <AzCheckbox Value="@(node.Checked == true)" Indeterminate="@(node.Checked is null)" ValueChanged="v => Check(node, v)" AriaLabel="@($"Select {node.Text}")" />
+                    }
+                    <button type="button" class="az-tree__label" data-az-nav-item @onclick="() => Select(node)" @onkeydown="e => OnKey(node, expandable, e)">
+                        @if (node.Loading)
+                        {
+                            <AzSpinner Size="12" />
+                        }
+                        else if (node.Icon is not null)
+                        {
+                            <AzIcon Name="@node.Icon" Color="@(node.IconColor ?? "var(--az-accent)")" />
+                        }
+                        <span>@node.Text</span>
+                    </button>
+                </div>
+                @if (node.Expanded && node.Children.Count > 0)
+                {
+                    <div role="group">@RenderNodes(node.Children, level + 1)</div>
+                }
+            </div>
+        }
+    </text>;
+
+    private async Task Toggle(AzTreeNode node)
+    {
+        node.Expanded = !node.Expanded;
+        if (node.Expanded && node.HasChildren && !node.Loaded && LoadChildren is not null)
+        {
+            node.Loading = true;
+            StateHasChanged();
+            try
+            {
+                var children = (await LoadChildren(node)).ToList();
+                foreach (var child in children)
+                {
+                    child.Parent = node;
+                    if (ShowCheckboxes && node.Checked == true) child.Checked = true;
+                }
+                node.Children.AddRange(children);
+            }
+            finally
+            {
+                node.Loaded = true;
+                node.Loading = false;
+            }
+        }
+        await OnExpandedChanged.InvokeAsync(node);
+    }
+
+    private Task OnKey(AzTreeNode node, bool expandable, KeyboardEventArgs e)
+    {
+        if (!expandable) return Task.CompletedTask;
+        return (e.Key == "ArrowRight" && !node.Expanded) || (e.Key == "ArrowLeft" && node.Expanded) ? Toggle(node) : Task.CompletedTask;
+    }
+
+    private async Task Select(AzTreeNode node)
+    {
+        SelectedNode = node;
+        await SelectedNodeChanged.InvokeAsync(node);
+    }
+
+    private async Task Check(AzTreeNode node, bool value)
+    {
+        SetDown(node, value);
+        for (var parent = FindParent(Nodes, node, null); parent is not null; parent = FindParent(Nodes, parent, null))
+        {
+            parent.Checked = parent.Children.All(c => c.Checked == true) ? true : parent.Children.All(c => c.Checked == false) ? false : null;
+        }
+        await OnCheckedChanged.InvokeAsync(node);
+    }
+
+    private static void SetDown(AzTreeNode node, bool value)
+    {
+        node.Checked = value;
+        foreach (var child in node.Children) SetDown(child, value);
+    }
+
+    private static AzTreeNode? FindParent(IList<AzTreeNode> nodes, AzTreeNode target, AzTreeNode? parent)
+    {
+        if (target.Parent is not null) return target.Parent;
+        foreach (var node in nodes)
+        {
+            if (node == target) return parent;
+            if (FindParent(node.Children, target, node) is { } found) return found;
+        }
+        return null;
+    }
+}

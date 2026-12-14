@@ -1,0 +1,12 @@
+.az-card { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 16px; background: var(--az-surface); border: 1px solid var(--az-border); border-radius: var(--az-radius); box-shadow: var(--az-shadow-1); }
+.az-card--click:hover { box-shadow: var(--az-shadow-2); border-color: var(--az-border-2); }
+.az-card--selected { border-color: var(--az-accent); box-shadow: inset 0 0 0 1px var(--az-accent); }
+.az-card__head { display: flex; align-items: flex-start; gap: 10px; }
+.az-card__titles { flex: 1; min-width: 0; }
+.az-card__title { font-size: 14px; line-height: 20px; font-weight: 600; }
+.az-card__link { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.az-card__link::after { content: ""; position: absolute; inset: 0; }
+.az-card__link:hover { color: var(--az-link); }
+.az-card__subtitle { color: var(--az-fg-2); font-size: var(--az-font-size-sm); }
+.az-card__body { flex: 1; min-width: 0; }
+.az-card__footer { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }

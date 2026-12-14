@@ -1,0 +1,40 @@
+.az-grid { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.az-grid__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-bottom: 8px; }
+.az-grid__spacer { flex: 1; }
+.az-grid ::deep .az-grid__addfilter { border: 1px solid var(--az-border-2); border-radius: 12px; height: 24px; }
+.az-grid__summary { display: flex; gap: 16px; min-height: 20px; padding-bottom: 6px; color: var(--az-fg-2); font-size: var(--az-font-size-sm); }
+.az-grid__selcount { color: var(--az-fg); font-weight: 600; }
+.az-grid__scroll { overflow: auto; min-height: 0; border-top: 1px solid var(--az-border); }
+.az-grid__table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.az-grid__th { position: sticky; top: 0; z-index: 2; height: 32px; padding: 0 8px; background: var(--az-bg); border-bottom: 1px solid var(--az-border-2); font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; }
+.az-grid__th--end { text-align: right; }
+.az-grid__th--check { width: 40px; padding: 0 0 0 12px; overflow: visible; }
+.az-grid__th--menu { width: 44px; }
+.az-grid__th--drag { opacity: .5; }
+.az-grid__sort { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 100%; padding: 0; border: 0; background: transparent; color: inherit; font-weight: 600; cursor: pointer; outline-offset: -2px; }
+.az-grid__sort:hover { color: var(--az-link); }
+.az-grid__thtext { overflow: hidden; text-overflow: ellipsis; }
+.az-grid__resizer { position: absolute; top: 6px; bottom: 6px; right: 0; width: 7px; cursor: col-resize; touch-action: none; border-right: 1px solid var(--az-border-2); }
+.az-grid__resizer:hover { border-right: 3px solid var(--az-accent); }
+.az-grid__row { height: 33px; }
+.az-grid__row:hover > td { background: var(--az-bg-hover); }
+.az-grid__row--selected > td, .az-grid__row--selected:hover > td { background: var(--az-bg-selected); }
+.az-grid__row--click { cursor: pointer; }
+.az-grid__td { height: 33px; padding: 0 8px; border-bottom: 1px solid var(--az-border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.az-grid__td--end { text-align: right; }
+.az-grid__td--check { padding: 0 0 0 12px; overflow: visible; }
+.az-grid__td--menu { padding: 0 4px; overflow: visible; text-align: center; }
+.az-grid__group td { height: 33px; padding: 0 4px; background: var(--az-bg-alt); border-bottom: 1px solid var(--az-border); }
+.az-grid__group button { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border: 0; background: transparent; color: var(--az-fg); font-weight: 600; cursor: pointer; }
+.az-grid__groupcount { color: var(--az-fg-2); font-weight: 400; }
+.az-grid__empty { padding: 32px 16px; border-bottom: 1px solid var(--az-border); }
+.az-grid__footer { padding-top: 6px; }
+.az-grid__chooser { padding: 12px; min-width: 260px; }
+.az-grid__chooser-title { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.az-grid__chooser ul { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; }
+.az-grid__chooser li { display: flex; align-items: center; gap: 4px; min-height: 28px; }
+.az-grid__chooser-foot { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--az-border); }
+.az-grid__mini { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--az-radius); background: transparent; color: var(--az-fg-2); cursor: pointer; }
+.az-grid__mini:hover { background: var(--az-bg-hover); color: var(--az-fg); }
+.az-grid__mini:disabled { color: var(--az-fg-disabled); pointer-events: none; }
+.az-grid__td ::deep .az-tags { flex-wrap: nowrap; }

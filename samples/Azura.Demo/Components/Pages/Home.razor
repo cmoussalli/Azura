@@ -1,0 +1,91 @@
+@page "/"
+@inject IToastService Toasts
+<PageTitle>Dashboard - Azura</PageTitle>
+<div class="demo-page demo-page--wide">
+    <AzPageHeader Title="Acme Labs operations" Subtitle="Shared dashboard" Icon="@AzIcons.Dashboard" ShowFavorite="true" @bind-Favorite="_favorite">
+        <MenuContent>
+            <AzMenuItem Text="Rename" Icon="@AzIcons.Edit" />
+            <AzMenuItem Text="Clone" Icon="@AzIcons.Copy" />
+            <AzMenuItem Text="Delete" Icon="@AzIcons.Delete" Danger="true" />
+        </MenuContent>
+    </AzPageHeader>
+    <AzCommandBar AriaLabel="Dashboard commands" Style="margin:-8px 0 12px -8px">
+        <AzCommandBarItem Text="New dashboard" Icon="@AzIcons.Add">
+            <AzMenuItem Text="Blank dashboard" />
+            <AzMenuItem Text="From a template" />
+        </AzCommandBarItem>
+        <AzCommandBarItem Text="Refresh" Icon="@AzIcons.Refresh" OnClick="Refresh" />
+        <AzCommandBarItem Text="@(_editing ? "Done customizing" : "Edit")" Icon="@(_editing ? AzIcons.Check : AzIcons.Edit)" OnClick="() => _editing = !_editing" />
+        <AzCommandBarItem Text="Full screen" Icon="@AzIcons.Maximize" />
+        <AzCommandBarSeparator />
+        <AzCommandBarItem Text="Share" Icon="@AzIcons.People" />
+        <AzCommandBarItem Text="Export" Icon="@AzIcons.Download">
+            <AzMenuItem Text="Download as JSON" />
+            <AzMenuItem Text="Print" />
+        </AzCommandBarItem>
+        <AzCommandBarItem Text="Reset tiles" Icon="@AzIcons.Undo" OnClick="BuildTiles" />
+    </AzCommandBar>
+    @if (_editing)
+    {
+        <AzMessageBar Severity="AzSeverity.Info" Style="margin-bottom:12px">Drag a tile to move it, drag its lower-right corner to resize it, or use the tile menu. Select "Done customizing" when you are finished.</AzMessageBar>
+    }
+    <AzDashboard @bind-Tiles="_tiles" Editable="_editing" />
+</div>
+
+@code {
+    private bool _editing, _favorite = true;
+    private IList<AzTile> _tiles = [];
+    private AzDateRange _range = AzDateRange.Last(TimeSpan.FromHours(24), "Last 24 hours");
+    private List<AzChartSeries> _cpu = [], _requests = [];
+    private List<AzChartItem> _byType = [];
+    private int _seed = 3;
+
+    protected override void OnInitialized()
+    {
+        Load();
+        BuildTiles();
+    }
+
+    private void Load()
+    {
+        _cpu = [DemoData.Series("vm-orders-prod", _range, _seed, 46, 30), DemoData.Series("vm-search-prod", _range, _seed + 4, 28, 22)];
+        _requests = [DemoData.Series("Requests", _range, _seed + 9, 1800, 1400)];
+        _byType = DemoData.Resources.GroupBy(r => r.Type).OrderByDescending(g => g.Count()).Select(g => new AzChartItem(g.Key, g.Count())).ToList();
+    }
+
+    private void Refresh()
+    {
+        _seed++;
+        Load();
+        Toasts.Show("Dashboard refreshed", null, AzStatusKind.Success, 2000);
+    }
+
+    private void BuildTiles() => _tiles =
+    [
+        new AzTile { Title = "Running resources", ColSpan = 2, RowSpan = 2, Content = @<AzMetricTile Label="of 137 total" Value="@DemoData.Resources.Count(r => r.Status == "Running").ToString()" Trend="4.2" TrendLabel="vs. last week" Sparkline="Spark(1)" /> },
+        new AzTile { Title = "Cost this month", ColSpan = 2, RowSpan = 2, Content = @<AzMetricTile Label="Forecast $5.1K" Value="$3,482" Trend="12.5" TrendUpIsGood="false" TrendLabel="vs. last month" Sparkline="Spark(2)" /> },
+        new AzTile { Title = "Availability", ColSpan = 2, RowSpan = 2, Content = @<AzMetricTile Label="Last 30 days" Value="99.97" Unit="%" Trend="0" Sparkline="Spark(3)" /> },
+        new AzTile { Title = "Active alerts", ColSpan = 2, RowSpan = 2, Content = @<AzMetricTile Label="2 critical, 5 warning" Value="7" Trend="-22" TrendUpIsGood="false" Sparkline="Spark(4)" /> },
+        new AzTile { Title = "Resources by type", ColSpan = 4, RowSpan = 3, Content = @<AzDonutChart Items="_byType" Size="150" CenterLabel="resources" /> },
+        new AzTile { Title = "CPU (average)", Subtitle = "2 virtual machines", ColSpan = 6, RowSpan = 4, Content = @<AzMetricsChart Series="_cpu" @bind-Range="_range" @bind-Range:after="Load" Unit="%" Height="190" /> },
+        new AzTile { Title = "All resources", Subtitle = "Recently created", ColSpan = 4, RowSpan = 4, Href = "resources", Content = @<AzList TItem="Resource" Items="DemoData.Resources.OrderByDescending(r => r.Created).Take(7)" Context="r">
+                <a class="demo-res-row az-link" href="@($"resources?open={Uri.EscapeDataString(r.Name)}")"><ResourceIcon Resource="r" /><span>@r.Name</span></a>
+                <AzStatus Kind="r.StatusKind" Text="@r.Status" />
+            </AzList> },
+        new AzTile { Title = "Recent activity", ColSpan = 4, RowSpan = 4, Content = @<AzTimeline Items="DemoData.Activity().Take(4)" /> },
+        new AzTile { Title = "Requests", Subtitle = "app-orders-prod", ColSpan = 6, RowSpan = 3, Content = @<AzLineChart Series="_requests" Area="true" Aggregation="sum" Height="120" /> },
+        new AzTile { Title = "Get started", ColSpan = 4, RowSpan = 3, Content = @<div class="az-stack">
+                <span>Explore the library that this portal is built with.</span>
+                <AzLink Href="services">All components</AzLink>
+                <AzLink Href="create">Create wizard</AzLink>
+                <AzLink Href="components/datagrid">Data grid</AzLink>
+                <AzLink Href="components/theming">Themes and tokens</AzLink>
+            </div> }
+    ];
+
+    private static List<double> Spark(int seed)
+    {
+        var random = new Random(seed);
+        return Enumerable.Range(0, 20).Select(i => 50 + Math.Sin(i / 3.0 + seed) * 20 + random.NextDouble() * 12).ToList();
+    }
+}

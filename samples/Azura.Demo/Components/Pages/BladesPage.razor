@@ -1,0 +1,55 @@
+@page "/components/blades"
+@inject IBladeService Blades
+<DemoPage Title="Blades" Subtitle="AzBlade, AzBladeStack, IBladeService, AzEssentials" Icon="@AzIcons.Columns" Parent="All services">
+    <DemoSection Title="Blade stack" Description="Blades open to the right and the stack scrolls horizontally. Opening a blade from blade N closes the blades to the right of N. Each blade has a header with icon, title, subtitle, pin, maximize/restore and close. See the All resources page for a full resource blade with a resource menu and command bar." Code="@Snip.Blades" Language="csharp" Flush="true"
+                 Params="AzBlade.Size|AzSize|Small 315px, Medium 585px, Large 855px, XLarge 1125px, Full.
+                         AzBlade.Menu / CommandBar / Footer|RenderFragment|Slots for the resource menu, the command bar and form buttons.
+                         IBladeService.Open&lt;T&gt;|method|Opens a blade hosting component T; pass after: to open next to a blade.
+                         AzBladeOptions.OwnChrome|bool|The component renders its own AzBlade (to fill the Menu and CommandBar slots).
+                         AzBladeInstance.Close()|method|Closes the blade and every blade to its right.">
+        <div style="height:420px">
+            <AzBladeStack>
+                <AzBlade Title="Resource groups" Subtitle="Acme Labs" Icon="@AzIcons.Cube" Size="AzSize.Medium" ShowClose="false" ShowMaximize="false">
+                    <CommandBar>
+                        <AzCommandBar>
+                            <AzCommandBarItem Text="Open blade" Icon="@AzIcons.Add" OnClick="@(() => Open("rg-new"))" />
+                            <AzCommandBarItem Text="Close all" Icon="@AzIcons.Close" OnClick="Blades.CloseAll" />
+                        </AzCommandBar>
+                    </CommandBar>
+                    <ChildContent>
+                        <AzList TItem="string" Items="DemoData.ResourceGroups" OnItemClick="Open" Context="name">
+                            <AzIcon Name="@AzIcons.Cube" Color="var(--az-accent)" /><span>@name</span>
+                        </AzList>
+                    </ChildContent>
+                </AzBlade>
+            </AzBladeStack>
+        </div>
+    </DemoSection>
+
+    <DemoSection Title="Essentials" Description="A collapsible two-column key/value grid with links, edit links and a JSON View button." Code="@Snip.Essentials">
+        <AzEssentials @bind-Expanded="_expanded" OnJsonView="@(() => _json = !_json)">
+            <AzEssentialsItem Label="Resource group" Value="rg-web-prod" Href="resources" EditText="move" OnEdit="@(() => _edit = "move resource group")" />
+            <AzEssentialsItem Label="Status"><AzStatus Kind="AzStatusKind.Success" Text="Running" /></AzEssentialsItem>
+            <AzEssentialsItem Label="Location" Value="East US" />
+            <AzEssentialsItem Label="Subscription" Value="Production" Href="resources" EditText="move" OnEdit="@(() => _edit = "move subscription")" />
+            <AzEssentialsItem Label="Operating system" Value="Linux" />
+            <AzEssentialsItem Label="Size" Value="Standard, 2 vCPUs, 8 GiB" />
+            <AzEssentialsItem Label="Public IP address" Value="203.0.113.24" />
+            <AzEssentialsItem Label="Tags" EditText="edit" OnEdit="@(() => _edit = "edit tags")"><AzTagList Tags="_tags" /></AzEssentialsItem>
+        </AzEssentials>
+        @if (_json)
+        {
+            <AzJsonViewer Title="JSON View" Value="@(new { name = "vm-orders-prod", location = "eastus", properties = new { vmSize = "Standard", provisioningState = "Succeeded" } })" />
+        }
+        <div class="demo-out">Last edit link: @(_edit ?? "none")</div>
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private readonly List<AzTag> _tags = [new("env", "prod"), new("owner", "commerce")];
+    private bool _expanded = true, _json;
+    private string? _edit;
+
+    private void Open(string name) => Blades.Open<DemoChildBlade>(name, new Dictionary<string, object?> { ["Level"] = 1 },
+        new AzBladeOptions { Subtitle = "Resource group", Size = AzSize.Medium, ShowPin = true, Icon = AzIcons.Cube });
+}

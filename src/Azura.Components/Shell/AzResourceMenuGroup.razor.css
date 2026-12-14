@@ -1,0 +1,3 @@
+.az-rmenu-group__head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 12px; border: 0; background: transparent; color: var(--az-fg); font-weight: 600; text-align: left; cursor: pointer; outline-offset: -2px; }
+.az-rmenu-group__head:hover { background: var(--az-bg-hover); }
+.az-rmenu-group__items ::deep .az-rmenu-item { padding-left: 30px; }

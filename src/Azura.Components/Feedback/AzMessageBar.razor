@@ -1,0 +1,55 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@if (!_dismissed)
+{
+    <div class="@Cls("az-msg", $"az-msg--{Severity.Css()}")" style="@Style" role="@(Severity is AzSeverity.Error or AzSeverity.Warning ? "alert" : "status")" @attributes="AdditionalAttributes">
+        <span class="az-msg__icon"><AzIcon Name="@Severity.Icon()" /></span>
+        <div class="az-msg__body">
+            @if (Title is not null)
+            {
+                <strong class="az-msg__title">@Title </strong>
+            }
+            @Text@ChildContent
+            @if (Actions is not null)
+            {
+                <span class="az-msg__actions">@Actions</span>
+            }
+        </div>
+        @if (Dismissible)
+        {
+            <button type="button" class="az-msg__close" aria-label="Dismiss" @onclick="Dismiss"><AzIcon Name="@AzIcons.Close" Size="12" /></button>
+        }
+    </div>
+}
+
+@code {
+    private bool _dismissed;
+
+    /// <summary>Severity; sets the colour and icon.</summary>
+    [Parameter] public AzSeverity Severity { get; set; } = AzSeverity.Info;
+    /// <summary>Bold lead-in text.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Message text.</summary>
+    [Parameter] public string? Text { get; set; }
+    /// <summary>Shows a dismiss button.</summary>
+    [Parameter] public bool Dismissible { get; set; }
+    /// <summary>Raised when the bar is dismissed.</summary>
+    [Parameter] public EventCallback OnDismiss { get; set; }
+    /// <summary>Action links or buttons shown after the message.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+    /// <summary>Message content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Shows the bar again after it was dismissed.</summary>
+    public void Show()
+    {
+        _dismissed = false;
+        StateHasChanged();
+    }
+
+    private async Task Dismiss()
+    {
+        _dismissed = true;
+        await OnDismiss.InvokeAsync();
+    }
+}

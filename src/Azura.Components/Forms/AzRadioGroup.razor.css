@@ -1,0 +1,22 @@
+.az-radio-group { display: flex; flex-direction: column; gap: 4px; }
+.az-radio-group--row { flex-direction: row; flex-wrap: wrap; gap: 16px; }
+.az-radio { display: inline-flex; align-items: flex-start; gap: 8px; min-height: var(--az-control-height); padding-top: 3px; position: relative; cursor: pointer; }
+.az-radio--disabled { color: var(--az-fg-disabled); cursor: default; }
+.az-radio input { position: absolute; opacity: 0; width: 16px; height: 16px; margin: 0; cursor: inherit; }
+.az-radio__dot { flex: none; width: 16px; height: 16px; margin-top: 1px; border: 1px solid var(--az-border-input); border-radius: 50%; background: var(--az-bg); position: relative; }
+.az-radio:hover .az-radio__dot { border-color: var(--az-fg); }
+.az-radio--on .az-radio__dot { border-color: var(--az-accent); }
+.az-radio--on .az-radio__dot::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--az-accent); }
+.az-radio--disabled .az-radio__dot { border-color: var(--az-fg-disabled); }
+.az-radio--disabled.az-radio--on .az-radio__dot::after { background: var(--az-fg-disabled); }
+.az-radio input:focus-visible + .az-radio__dot { outline: 2px solid var(--az-focus); outline-offset: 1px; }
+.az-radio__desc { display: block; color: var(--az-fg-2); font-size: var(--az-font-size-sm); }
+.az-radio-group--buttons { gap: 0; flex-wrap: nowrap; display: inline-flex; }
+.az-radio-group--buttons .az-radio { align-items: center; padding: 0 12px; min-height: var(--az-control-height); border: 1px solid var(--az-border-input); margin-left: -1px; background: var(--az-bg); }
+.az-radio-group--buttons .az-radio:first-child { margin-left: 0; border-radius: var(--az-radius) 0 0 var(--az-radius); }
+.az-radio-group--buttons .az-radio:last-child { border-radius: 0 var(--az-radius) var(--az-radius) 0; }
+.az-radio-group--buttons .az-radio:hover { background: var(--az-bg-hover); }
+.az-radio-group--buttons .az-radio__dot { display: none; }
+.az-radio-group--buttons .az-radio--on, .az-radio-group--buttons .az-radio--on:hover { background: var(--az-primary-bg); border-color: var(--az-primary-bg); color: var(--az-on-accent); z-index: 1; }
+.az-radio-group--buttons .az-radio:focus-within { outline: 2px solid var(--az-focus); outline-offset: 1px; z-index: 2; }
+.az-radio-group--buttons .az-radio--disabled { background: var(--az-bg-disabled); border-color: var(--az-border-2); }

@@ -1,0 +1,24 @@
+@page "/components/code"
+<DemoPage Title="Code and JSON" Subtitle="AzCodeViewer, AzJsonViewer" Icon="@AzIcons.Braces" Parent="All services">
+    <DemoSection Title="Code viewer" Description="Syntax highlighting for JSON, C#/JavaScript-like languages and markup, with line numbers, a copy button with 'Copied' feedback and a collapsible body." Code="@Snip.Code">
+        <div class="az-row" style="margin-bottom:12px">
+            <AzRadioGroup TValue="string" @bind-Value="_language" Items="Languages" Buttons="true" AriaLabel="Language" />
+            <AzCheckbox @bind-Value="_numbers" Label="Line numbers" />
+            <AzCheckbox @bind-Value="_wrap" Label="Wrap" />
+        </div>
+        <AzCodeViewer Code="@Source" Language="@_language" Title="@Title" ShowLineNumbers="_numbers" Wrap="_wrap" Collapsible="true" MaxHeight="320px" />
+    </DemoSection>
+
+    <DemoSection Title="JSON viewer" Description="A collapsible tree for JSON text or any serializable object, with expand/collapse all and copy." >
+        <AzJsonViewer Json="@Snip.SampleJson" Title="Resource JSON" ExpandDepth="2" MaxHeight="420px" />
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private static readonly List<AzOption<string>> Languages = [new("csharp", "C#"), new("razor", "Razor"), new("json", "JSON"), new("text", "Plain text")];
+    private string _language = "csharp";
+    private bool _numbers = true, _wrap;
+
+    private string Source => _language switch { "razor" => Snip.Grid, "json" => Snip.SampleJson, _ => Snip.SampleCSharp };
+    private string Title => _language switch { "razor" => "Resources.razor", "json" => "resource.json", "text" => "Program.cs (plain)", _ => "Program.cs" };
+}

@@ -1,0 +1,175 @@
+@namespace Azura.Components
+@using System.Text.Json
+@inherits AzComponentBase
+@inject AzuraJs Js
+<div class="@Cls("az-json")" style="@Style" @attributes="AdditionalAttributes">
+    <div class="az-json__bar">
+        <span class="az-json__title">@Title</span>
+        <button type="button" class="az-json__btn" @onclick="() => SetAll(true)">Expand all</button>
+        <button type="button" class="az-json__btn" @onclick="() => SetAll(false)">Collapse all</button>
+        <button type="button" class="az-json__btn" @onclick="Copy"><AzIcon Name="@(_copied ? AzIcons.Check : AzIcons.Copy)" Size="14" /><span>@(_copied ? "Copied" : "Copy")</span></button>
+    </div>
+    <div class="az-json__body" style="@(MaxHeight is null ? null : $"max-height:{MaxHeight}")" role="tree" aria-label="@(Title ?? "JSON")">
+        @if (_error is not null)
+        {
+            <AzMessageBar Severity="AzSeverity.Error">@_error</AzMessageBar>
+        }
+        else if (_doc is not null)
+        {
+            @RenderValue(null, _doc.RootElement, "$", 0, true)
+        }
+    </div>
+</div>
+
+@code {
+    private JsonDocument? _doc;
+    private string? _error, _lastJson, _formatted;
+    private readonly HashSet<string> _toggled = [];
+    private bool _copied;
+    private bool? _forceAll;
+
+    /// <summary>The JSON text.</summary>
+    [Parameter] public string? Json { get; set; }
+    /// <summary>An object to serialize and show (alternative to <see cref="Json"/>).</summary>
+    [Parameter] public object? Value { get; set; }
+    /// <summary>Title shown in the header bar.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Nesting depth expanded initially.</summary>
+    [Parameter] public int ExpandDepth { get; set; } = 2;
+    /// <summary>CSS max height; the content scrolls beyond it.</summary>
+    [Parameter] public string? MaxHeight { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        var json = Json ?? (Value is null ? null : JsonSerializer.Serialize(Value));
+        if (json == _lastJson) return;
+        _lastJson = json;
+        _doc?.Dispose();
+        _doc = null;
+        _error = null;
+        _toggled.Clear();
+        if (string.IsNullOrWhiteSpace(json)) return;
+        try
+        {
+            _doc = JsonDocument.Parse(json);
+            _formatted = JsonSerializer.Serialize(_doc.RootElement, new JsonSerializerOptions { WriteIndented = true });
+        }
+        catch (JsonException ex)
+        {
+            _error = $"Invalid JSON: {ex.Message}";
+        }
+    }
+
+    private bool IsOpen(string path, int depth) => _forceAll ?? (depth < ExpandDepth) ^ _toggled.Contains(path);
+
+    private void Toggle(string path, int depth)
+    {
+        if (_forceAll is { } forced)
+        {
+            // materialize the forced state relative to the default before toggling one node
+            _toggled.Clear();
+            MarkAll(_doc!.RootElement, "$", 0, forced);
+            _forceAll = null;
+        }
+        if (!_toggled.Remove(path)) _toggled.Add(path);
+    }
+
+    private void MarkAll(JsonElement element, string path, int depth, bool open)
+    {
+        if (element.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array)) return;
+        if ((depth < ExpandDepth) != open) _toggled.Add(path);
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var p in element.EnumerateObject()) MarkAll(p.Value, $"{path}.{p.Name}", depth + 1, open);
+        }
+        else
+        {
+            var i = 0;
+            foreach (var item in element.EnumerateArray()) MarkAll(item, $"{path}[{i++}]", depth + 1, open);
+        }
+    }
+
+    private void SetAll(bool open)
+    {
+        _toggled.Clear();
+        _forceAll = open;
+    }
+
+    private RenderFragment RenderValue(string? name, JsonElement element, string path, int depth, bool last) => @<text>
+        @{
+            var container = element.ValueKind is JsonValueKind.Object or JsonValueKind.Array;
+            var isObject = element.ValueKind == JsonValueKind.Object;
+            var count = !container ? 0 : isObject ? element.EnumerateObject().Count() : element.GetArrayLength();
+            var open = container && count > 0 && IsOpen(path, depth);
+        }
+        <div class="az-json__line" role="treeitem" aria-expanded="@(container && count > 0 ? (open ? "true" : "false") : null)" style="padding-left:@(depth * 16)px">
+            @if (container && count > 0)
+            {
+                <button type="button" class="az-json__toggle" aria-label="@(open ? "Collapse" : "Expand")" @onclick="() => Toggle(path, depth)"><AzIcon Name="@(open ? AzIcons.ChevronDown : AzIcons.ChevronRight)" Size="10" /></button>
+            }
+            else
+            {
+                <span class="az-json__toggle"></span>
+            }
+            @if (name is not null)
+            {
+                <span class="az-tok-key">"@name"</span><span>: </span>
+            }
+            @if (!container)
+            {
+                <span class="@TokenClass(element)">@element.GetRawText()</span>
+            }
+            else if (count == 0)
+            {
+                <span>@(isObject ? "{}" : "[]")</span>
+            }
+            else if (open)
+            {
+                <span>@(isObject ? "{" : "[")</span>
+            }
+            else
+            {
+                <span>@(isObject ? "{" : "[")</span><button type="button" class="az-json__more" @onclick="() => Toggle(path, depth)">@count @(count == 1 ? "item" : "items")</button><span>@(isObject ? "}" : "]")</span>
+            }
+            @if (!open && !last)
+            {
+                <span>,</span>
+            }
+        </div>
+        @if (open)
+        {
+            var index = 0;
+            if (isObject)
+            {
+                foreach (var property in element.EnumerateObject())
+                {
+                    index++;
+                    @RenderValue(property.Name, property.Value, $"{path}.{property.Name}", depth + 1, index == count)
+                }
+            }
+            else
+            {
+                foreach (var item in element.EnumerateArray())
+                {
+                    var itemPath = $"{path}[{index}]";
+                    index++;
+                    @RenderValue(null, item, itemPath, depth + 1, index == count)
+                }
+            }
+            <div class="az-json__line" style="padding-left:@(depth * 16)px"><span class="az-json__toggle"></span><span>@(isObject ? "}" : "]")@(last ? "" : ",")</span></div>
+        }
+    </text>;
+
+    private static string TokenClass(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.String => "az-tok-str", JsonValueKind.Number => "az-tok-num", _ => "az-tok-kw"
+    };
+
+    private async Task Copy()
+    {
+        _copied = await Js.InvokeAsync<bool>("copyText", _formatted ?? _lastJson ?? "");
+        StateHasChanged();
+        await Task.Delay(1500);
+        _copied = false;
+    }
+}

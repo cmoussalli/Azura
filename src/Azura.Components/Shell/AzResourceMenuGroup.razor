@@ -1,0 +1,42 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@if (Visible)
+{
+    <div class="@Cls("az-rmenu-group")" style="@Style" role="group" aria-label="@Title" @attributes="AdditionalAttributes">
+        <button type="button" class="az-rmenu-group__head" aria-expanded="@(Open ? "true" : "false")" data-az-nav-item @onclick="Toggle">
+            <AzIcon Name="@(Open ? AzIcons.ChevronDown : AzIcons.ChevronRight)" Size="10" />
+            <span>@Title</span>
+        </button>
+        <div class="az-rmenu-group__items" hidden="@(!Open)">
+            <CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+        </div>
+    </div>
+}
+
+@code {
+    private readonly List<AzResourceMenuItem> _items = [];
+
+    [CascadingParameter] private AzResourceMenuState? Menu { get; set; }
+
+    /// <summary>Group heading, e.g. "Settings".</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    /// <summary>Whether the group is expanded.</summary>
+    [Parameter] public bool Expanded { get; set; } = true;
+    /// <summary>Raised when the group is expanded or collapsed.</summary>
+    [Parameter] public EventCallback<bool> ExpandedChanged { get; set; }
+    /// <summary>The group's items.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool Filtering => !string.IsNullOrEmpty(Menu?.Filter);
+    private bool Open => Expanded || Filtering;
+    private bool Visible => !Filtering || _items.Count == 0 || _items.Any(i => i.Matches(Menu!.Filter));
+
+    internal void Register(AzResourceMenuItem item) => _items.Add(item);
+    internal void Unregister(AzResourceMenuItem item) => _items.Remove(item);
+
+    private async Task Toggle()
+    {
+        Expanded = !Expanded;
+        await ExpandedChanged.InvokeAsync(Expanded);
+    }
+}

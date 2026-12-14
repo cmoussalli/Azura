@@ -1,0 +1,129 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<section class="@Cls("az-blade", $"az-blade--{Size.Css()}", Maximized ? "az-blade--max" : null)" style="@Style" role="region" aria-label="@EffectiveTitle" @attributes="AdditionalAttributes">
+    <header class="az-blade__header">
+        @if (IconContent is not null || Icon is not null)
+        {
+            <div class="az-blade__icon">
+                @if (IconContent is not null)
+                {
+                    @IconContent
+                }
+                else
+                {
+                    <AzIcon Name="@Icon" Size="28" />
+                }
+            </div>
+        }
+        <div class="az-blade__titles">
+            <h2 class="az-blade__title" title="@EffectiveTitle">@EffectiveTitle</h2>
+            @if (Subtitle is not null)
+            {
+                <div class="az-blade__subtitle">@Subtitle</div>
+            }
+        </div>
+        <div class="az-blade__actions">
+            @HeaderActions
+            @if (ShowPin)
+            {
+                <button type="button" class="az-blade__btn" aria-pressed="@(Pinned ? "true" : "false")" aria-label="@(Pinned ? "Unpin" : "Pin to dashboard")" title="@(Pinned ? "Unpin" : "Pin to dashboard")" @onclick="TogglePin">
+                    <AzIcon Name="@(Pinned ? AzIcons.PinFilled : AzIcons.Pin)" />
+                </button>
+            }
+            @if (ShowMaximize)
+            {
+                <button type="button" class="az-blade__btn" aria-label="@(Maximized ? "Restore" : "Maximize")" title="@(Maximized ? "Restore" : "Maximize")" @onclick="ToggleMaximize">
+                    <AzIcon Name="@(Maximized ? AzIcons.Restore : AzIcons.Maximize)" Size="14" />
+                </button>
+            }
+            @if (ShowClose)
+            {
+                <button type="button" class="az-blade__btn" aria-label="Close" title="Close" @onclick="Close"><AzIcon Name="@AzIcons.Close" /></button>
+            }
+        </div>
+    </header>
+    <div class="az-blade__body">
+        @if (Menu is not null)
+        {
+            <aside class="az-blade__menu" style="width:@MenuWidth">@Menu</aside>
+        }
+        <div class="az-blade__main">
+            @if (CommandBar is not null)
+            {
+                <div class="az-blade__commands">@CommandBar</div>
+            }
+            <div class="az-blade__content @(NoPadding ? "az-blade__content--flush" : null)">@ChildContent</div>
+        </div>
+    </div>
+    @if (Footer is not null)
+    {
+        <footer class="az-blade__footer">@Footer</footer>
+    }
+</section>
+
+@code {
+    [CascadingParameter] private AzBladeInstance? Instance { get; set; }
+
+    /// <summary>Blade title.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Text under the title (resource type).</summary>
+    [Parameter] public string? Subtitle { get; set; }
+    /// <summary>Icon name shown before the title.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>Custom icon content.</summary>
+    [Parameter] public RenderFragment? IconContent { get; set; }
+    /// <summary>Width: Small (315px), Medium (585px), Large (855px), XLarge (1125px) or Full (fills the remaining space).</summary>
+    [Parameter] public AzSize Size { get; set; } = AzSize.Large;
+    /// <summary>Shows the close button.</summary>
+    [Parameter] public bool ShowClose { get; set; } = true;
+    /// <summary>Shows the maximize/restore button.</summary>
+    [Parameter] public bool ShowMaximize { get; set; } = true;
+    /// <summary>Shows the pin button.</summary>
+    [Parameter] public bool ShowPin { get; set; }
+    /// <summary>Whether the blade is pinned.</summary>
+    [Parameter] public bool Pinned { get; set; }
+    /// <summary>Raised when the pin button is toggled.</summary>
+    [Parameter] public EventCallback<bool> PinnedChanged { get; set; }
+    /// <summary>Whether the blade is maximized over the whole stack.</summary>
+    [Parameter] public bool Maximized { get; set; }
+    /// <summary>Raised when the blade is maximized or restored.</summary>
+    [Parameter] public EventCallback<bool> MaximizedChanged { get; set; }
+    /// <summary>Raised when the close button is clicked. Blades opened through the blade service close themselves.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>Removes the padding around the content.</summary>
+    [Parameter] public bool NoPadding { get; set; }
+    /// <summary>CSS width of the menu column.</summary>
+    [Parameter] public string MenuWidth { get; set; } = "220px";
+    /// <summary>Extra buttons in the header, before pin/maximize/close.</summary>
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    /// <summary>Left menu (usually an <c>AzResourceMenu</c>).</summary>
+    [Parameter] public RenderFragment? Menu { get; set; }
+    /// <summary>Command bar above the content (usually an <c>AzCommandBar</c>).</summary>
+    [Parameter] public RenderFragment? CommandBar { get; set; }
+    /// <summary>Blade content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Footer (form buttons).</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    private string? EffectiveTitle => Title ?? Instance?.Title;
+
+    private async Task Close()
+    {
+        if (OnClose.HasDelegate) await OnClose.InvokeAsync();
+        else Instance?.Close();
+    }
+
+    private async Task TogglePin()
+    {
+        Pinned = !Pinned;
+        if (Instance is not null) Instance.Pinned = Pinned;
+        await PinnedChanged.InvokeAsync(Pinned);
+    }
+
+    private async Task ToggleMaximize()
+    {
+        Maximized = !Maximized;
+        if (Instance is not null) Instance.Maximized = Maximized;
+        await MaximizedChanged.InvokeAsync(Maximized);
+    }
+}

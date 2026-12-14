@@ -1,0 +1,26 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@if (Lines <= 1)
+{
+    <div class="@Cls("az-shimmer", Circle ? "az-shimmer--circle" : null)" style="width:@Width;height:@Height;@Style" aria-hidden="true" @attributes="AdditionalAttributes"></div>
+}
+else
+{
+    <div class="@Cls("az-shimmer-lines")" style="@Style" aria-hidden="true" @attributes="AdditionalAttributes">
+        @for (var i = 0; i < Lines; i++)
+        {
+            <div class="az-shimmer" style="height:@Height;width:@(i == Lines - 1 ? "60%" : Width)"></div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>CSS width.</summary>
+    [Parameter] public string Width { get; set; } = "100%";
+    /// <summary>CSS height.</summary>
+    [Parameter] public string Height { get; set; } = "16px";
+    /// <summary>Renders a circle (avatar placeholder).</summary>
+    [Parameter] public bool Circle { get; set; }
+    /// <summary>Number of stacked lines.</summary>
+    [Parameter] public int Lines { get; set; } = 1;
+}

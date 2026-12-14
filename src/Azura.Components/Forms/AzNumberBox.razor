@@ -1,0 +1,76 @@
+@namespace Azura.Components
+@typeparam TValue
+@inherits AzInputBase<TValue>
+<div class="@Cls("az-input-box az-number", IsInvalid ? "az-input-box--invalid" : null, Disabled ? "az-input-box--disabled" : null, ReadOnly ? "az-input-box--readonly" : null)" style="@Style">
+    <input id="@InputId" type="text" inputmode="decimal" role="spinbutton" value="@_text" placeholder="@Placeholder" disabled="@Disabled" readonly="@ReadOnly" autocomplete="off"
+           aria-label="@AriaLabel" aria-invalid="@(IsInvalid ? "true" : null)" aria-valuemin="@Min" aria-valuemax="@Max" aria-valuenow="@_text"
+           @onchange="OnChange" @onkeydown="OnKey" @attributes="AdditionalAttributes" />
+    @if (Suffix is not null)
+    {
+        <span class="az-input-box__affix">@Suffix</span>
+    }
+    @if (ShowSpinButtons)
+    {
+        <span class="az-number__spin">
+            <button type="button" tabindex="-1" aria-label="Increase" disabled="@(Disabled || ReadOnly)" @onclick="() => StepBy(1)"><AzIcon Name="@AzIcons.ChevronUp" Size="10" /></button>
+            <button type="button" tabindex="-1" aria-label="Decrease" disabled="@(Disabled || ReadOnly)" @onclick="() => StepBy(-1)"><AzIcon Name="@AzIcons.ChevronDown" Size="10" /></button>
+        </span>
+    }
+</div>
+
+@code {
+    private static readonly Type Target = Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
+    private string? _text;
+
+    /// <summary>Smallest allowed value.</summary>
+    [Parameter] public decimal? Min { get; set; }
+    /// <summary>Largest allowed value.</summary>
+    [Parameter] public decimal? Max { get; set; }
+    /// <summary>Amount added or removed by the spin buttons and arrow keys.</summary>
+    [Parameter] public decimal Step { get; set; } = 1;
+    /// <summary>Shows the up/down buttons.</summary>
+    [Parameter] public bool ShowSpinButtons { get; set; } = true;
+    /// <summary>Text shown after the value (a unit).</summary>
+    [Parameter] public string? Suffix { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        _text = Value is null ? "" : Convert.ToString(Value, System.Globalization.CultureInfo.CurrentCulture);
+    }
+
+    private decimal Clamp(decimal v) => Math.Min(Max ?? decimal.MaxValue, Math.Max(Min ?? decimal.MinValue, v));
+
+    private async Task Set(decimal v)
+    {
+        await SetValueAsync((TValue)Convert.ChangeType(Clamp(v), Target, System.Globalization.CultureInfo.InvariantCulture));
+        _text = Value is null ? "" : Convert.ToString(Value, System.Globalization.CultureInfo.CurrentCulture);
+    }
+
+    private async Task OnChange(ChangeEventArgs e)
+    {
+        var text = ((string?)e.Value)?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            if (default(TValue) is null) await SetValueAsync(default);
+        }
+        else if (decimal.TryParse(text, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out var d))
+        {
+            try { await Set(d); } catch (OverflowException) { }
+        }
+        _text = Value is null ? "" : Convert.ToString(Value, System.Globalization.CultureInfo.CurrentCulture);
+    }
+
+    private Task StepBy(int direction)
+    {
+        var current = Value is null ? 0m : Convert.ToDecimal(Value, System.Globalization.CultureInfo.InvariantCulture);
+        return Set(current + direction * Step);
+    }
+
+    private Task OnKey(KeyboardEventArgs e) => Disabled || ReadOnly ? Task.CompletedTask : e.Key switch
+    {
+        "ArrowUp" => StepBy(1),
+        "ArrowDown" => StepBy(-1),
+        _ => Task.CompletedTask
+    };
+}

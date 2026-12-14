@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Azura.Components/Azura.Components.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Azura.Demo/Azura.Demo.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Azura.Components.Tests/Azura.Components.Tests.csproj" />
+  </Folder>
+</Solution>

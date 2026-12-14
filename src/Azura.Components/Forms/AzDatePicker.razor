@@ -1,0 +1,52 @@
+@namespace Azura.Components
+@inherits AzInputBase<DateOnly?>
+<div class="@Cls("az-input-box", IsInvalid ? "az-input-box--invalid" : null, Disabled ? "az-input-box--disabled" : null, ReadOnly ? "az-input-box--readonly" : null)" style="@Style" @ref="_anchor">
+    <input id="@InputId" type="text" value="@_text" placeholder="@(Placeholder ?? Format.ToLowerInvariant())" disabled="@Disabled" readonly="@ReadOnly" autocomplete="off"
+           aria-label="@AriaLabel" aria-invalid="@(IsInvalid ? "true" : null)" @onchange="OnText" @attributes="AdditionalAttributes" />
+    <button type="button" class="az-input-box__btn" aria-label="Choose date" aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")" disabled="@(Disabled || ReadOnly)" @onclick="() => _open = !_open">
+        <AzIcon Name="@AzIcons.Calendar" Size="14" />
+    </button>
+</div>
+<AzPopup @bind-Open="_open" Anchor="_anchor" Role="dialog" AriaLabel="Choose date" AutoFocus="true" Placement="AzPlacement.BottomEnd">
+    <AzCalendar Value="Value" ValueChanged="Pick" Min="Min" Max="Max" />
+</AzPopup>
+
+@code {
+    private ElementReference _anchor;
+    private bool _open;
+    private string _text = "";
+
+    /// <summary>Display and parse format.</summary>
+    [Parameter] public string Format { get; set; } = "MM/dd/yyyy";
+    /// <summary>Earliest selectable date.</summary>
+    [Parameter] public DateOnly? Min { get; set; }
+    /// <summary>Latest selectable date.</summary>
+    [Parameter] public DateOnly? Max { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        _text = Value?.ToString(Format, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    }
+
+    private async Task Pick(DateOnly? date)
+    {
+        _open = false;
+        await SetValueAsync(date);
+        _text = Value?.ToString(Format, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    }
+
+    private async Task OnText(ChangeEventArgs e)
+    {
+        var text = ((string?)e.Value)?.Trim();
+        if (string.IsNullOrEmpty(text)) await SetValueAsync(null);
+        else if (DateOnly.TryParseExact(text, Format, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d)
+                 || DateOnly.TryParse(text, System.Globalization.CultureInfo.CurrentCulture, System.Globalization.DateTimeStyles.None, out d))
+        {
+            if (Min is not null && d < Min) d = Min.Value;
+            if (Max is not null && d > Max) d = Max.Value;
+            await SetValueAsync(d);
+        }
+        _text = Value?.ToString(Format, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    }
+}

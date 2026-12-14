@@ -1,0 +1,3 @@
+.az-props { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.az-props ::deep .az-prop { display: grid; grid-template-columns: var(--az-props-label) minmax(0, 1fr); gap: 12px; align-items: start; }
+.az-props--stacked ::deep .az-prop { grid-template-columns: 1fr; gap: 0; margin-bottom: 6px; }

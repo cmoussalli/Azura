@@ -1,0 +1,14 @@
+.az-notif__bar { display: flex; align-items: center; gap: 12px; padding: 4px 20px 10px; border-bottom: 1px solid var(--az-border); }
+.az-notif__empty { padding: 24px 20px; color: var(--az-fg-2); }
+.az-notif__list { list-style: none; margin: 0; padding: 0; }
+.az-notif__item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 12px 20px; border-bottom: 1px solid var(--az-border); }
+.az-notif__icon { flex: none; display: inline-flex; padding-top: 1px; color: var(--az-info); }
+.az-notif__item--success .az-notif__icon { color: var(--az-success); }
+.az-notif__item--warning .az-notif__icon { color: var(--az-warning); }
+.az-notif__item--error .az-notif__icon { color: var(--az-error); }
+.az-notif__body { flex: 1; min-width: 0; }
+.az-notif__title { font-weight: 600; overflow-wrap: anywhere; }
+.az-notif__msg { margin-top: 2px; overflow-wrap: anywhere; }
+.az-notif__time { margin-top: 6px; color: var(--az-fg-2); font-size: var(--az-font-size-sm); }
+.az-notif__dismiss { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--az-radius); background: transparent; color: var(--az-fg-2); cursor: pointer; }
+.az-notif__dismiss:hover { background: var(--az-bg-hover); color: var(--az-fg); }

@@ -1,0 +1,4 @@
+.az-prop__label { color: var(--az-fg-2); overflow-wrap: anywhere; }
+.az-prop__value { margin: 0; min-width: 0; display: flex; align-items: flex-start; gap: 6px; overflow-wrap: anywhere; }
+.az-prop__copy { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--az-radius); background: transparent; color: var(--az-accent); cursor: pointer; }
+.az-prop__copy:hover { background: var(--az-bg-hover); }

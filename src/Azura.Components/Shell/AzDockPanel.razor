@@ -1,0 +1,103 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IDisposable
+@inject AzuraJs Js
+@if (Open)
+{
+    <section @ref="_el" class="@Cls("az-dock", Minimized ? "az-dock--min" : null, Maximized ? "az-dock--max" : null)" style="height:@(Height)px;@Style" aria-label="@Title" @attributes="AdditionalAttributes">
+        @if (Resizable && !Minimized && !Maximized)
+        {
+            <div class="az-dock__resize" role="separator" aria-orientation="horizontal" aria-label="Resize panel" tabindex="0" @onpointerdown="StartResize" @onkeydown="ResizeKey"></div>
+        }
+        <header class="az-dock__bar">
+            <span class="az-dock__title">
+                @if (Icon is not null)
+                {
+                    <AzIcon Name="@Icon" />
+                }
+                @Title
+            </span>
+            <div class="az-dock__tools">@Toolbar</div>
+            <button type="button" class="az-dock__btn" aria-label="@(Minimized ? "Restore panel" : "Minimize")" title="@(Minimized ? "Restore" : "Minimize")" @onclick="ToggleMin"><AzIcon Name="@(Minimized ? AzIcons.ChevronUp : AzIcons.Minimize)" Size="14" /></button>
+            <button type="button" class="az-dock__btn" aria-label="@(Maximized ? "Restore panel size" : "Maximize")" title="@(Maximized ? "Restore" : "Maximize")" @onclick="ToggleMax"><AzIcon Name="@(Maximized ? AzIcons.Restore : AzIcons.Maximize)" Size="14" /></button>
+            <button type="button" class="az-dock__btn" aria-label="Close panel" title="Close" @onclick="Close"><AzIcon Name="@AzIcons.Close" Size="14" /></button>
+        </header>
+        <div class="az-dock__body" hidden="@Minimized">@ChildContent</div>
+    </section>
+}
+
+@code {
+    private ElementReference _el;
+    private DotNetObjectReference<AzDockPanel>? _ref;
+
+    /// <summary>Whether the panel is open.</summary>
+    [Parameter] public bool Open { get; set; }
+    /// <summary>Raised when the panel is closed.</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    /// <summary>Panel title.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Icon name shown before the title.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>Height in pixels.</summary>
+    [Parameter] public int Height { get; set; } = 280;
+    /// <summary>Raised when the user resizes the panel.</summary>
+    [Parameter] public EventCallback<int> HeightChanged { get; set; }
+    /// <summary>Allows resizing by dragging the top edge.</summary>
+    [Parameter] public bool Resizable { get; set; } = true;
+    /// <summary>Whether only the title bar is shown.</summary>
+    [Parameter] public bool Minimized { get; set; }
+    /// <summary>Raised when the panel is minimized or restored.</summary>
+    [Parameter] public EventCallback<bool> MinimizedChanged { get; set; }
+    /// <summary>Whether the panel fills the content area.</summary>
+    [Parameter] public bool Maximized { get; set; }
+    /// <summary>Raised when the panel is maximized or restored.</summary>
+    [Parameter] public EventCallback<bool> MaximizedChanged { get; set; }
+    /// <summary>Toolbar content next to the title.</summary>
+    [Parameter] public RenderFragment? Toolbar { get; set; }
+    /// <summary>Panel content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private async Task StartResize(PointerEventArgs e)
+    {
+        _ref ??= DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("trackDrag", _ref, new { startX = e.ClientX, startY = e.ClientY, target = _el, prop = "height", sign = -1, min = 80, max = 2000 });
+    }
+
+    /// <summary>Called from script when a resize drag ends.</summary>
+    [JSInvokable]
+    public Task OnDragEnd(double dx, double dy, double size, string token) => SetHeight((int)size);
+
+    private Task ResizeKey(KeyboardEventArgs e) => e.Key switch
+    {
+        "ArrowUp" => SetHeight(Height + 16), "ArrowDown" => SetHeight(Math.Max(80, Height - 16)), _ => Task.CompletedTask
+    };
+
+    private async Task SetHeight(int height)
+    {
+        Height = height;
+        await HeightChanged.InvokeAsync(height);
+        StateHasChanged();
+    }
+
+    private async Task ToggleMin()
+    {
+        Minimized = !Minimized;
+        if (Minimized && Maximized) { Maximized = false; await MaximizedChanged.InvokeAsync(false); }
+        await MinimizedChanged.InvokeAsync(Minimized);
+    }
+
+    private async Task ToggleMax()
+    {
+        Maximized = !Maximized;
+        if (Maximized && Minimized) { Minimized = false; await MinimizedChanged.InvokeAsync(false); }
+        await MaximizedChanged.InvokeAsync(Maximized);
+    }
+
+    private async Task Close()
+    {
+        Open = false;
+        await OpenChanged.InvokeAsync(false);
+    }
+
+    public void Dispose() => _ref?.Dispose();
+}

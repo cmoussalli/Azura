@@ -1,0 +1,26 @@
+@namespace Azura.Components
+@inherits AzInputBase<bool>
+<label class="@Cls("az-toggle", Value ? "az-toggle--on" : null, Disabled ? "az-toggle--disabled" : null)" style="@Style">
+    @if (Label is not null)
+    {
+        <span class="az-toggle__label">@Label</span>
+    }
+    <input type="checkbox" role="switch" id="@InputId" checked="@Value" disabled="@(Disabled || ReadOnly)" aria-label="@(AriaLabel ?? Label)" aria-checked="@(Value ? "true" : "false")"
+           @onchange="e => SetValueAsync((bool)e.Value!)" @attributes="AdditionalAttributes" />
+    <span class="az-toggle__track" aria-hidden="true"><span class="az-toggle__thumb"></span></span>
+    @if (ShowStateText)
+    {
+        <span class="az-toggle__state">@(Value ? OnText : OffText)</span>
+    }
+</label>
+
+@code {
+    /// <summary>Label shown before the switch.</summary>
+    [Parameter] public string? Label { get; set; }
+    /// <summary>Text shown while on.</summary>
+    [Parameter] public string OnText { get; set; } = "On";
+    /// <summary>Text shown while off.</summary>
+    [Parameter] public string OffText { get; set; } = "Off";
+    /// <summary>Shows the On/Off text after the switch.</summary>
+    [Parameter] public bool ShowStateText { get; set; } = true;
+}

@@ -1,0 +1,5 @@
+.az-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 36px; }
+.az-pager__page, .az-pager__size { display: inline-flex; align-items: center; gap: 6px; }
+.az-pager select { height: var(--az-control-height); padding: 0 4px; border: 1px solid var(--az-border-input); border-radius: var(--az-radius); background: var(--az-bg); color: var(--az-fg); }
+.az-pager__summary { color: var(--az-fg-2); margin-left: 8px; }
+.az-pager__size { margin-left: auto; }

@@ -1,0 +1,9 @@
+@namespace Azura.Components
+<li role="presentation" class="az-menu__header">@Text@ChildContent</li>
+
+@code {
+    /// <summary>Header text.</summary>
+    [Parameter] public string? Text { get; set; }
+    /// <summary>Header content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

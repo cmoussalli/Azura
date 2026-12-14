@@ -1,0 +1,25 @@
+@page "/services"
+<DemoPage Title="All services" Subtitle="Everything in the Azura component library" Icon="@AzIcons.List" Description="Each page shows live examples, the main parameters and a usage snippet you can copy. The demo itself is laid out with AzPortalShell, AzTopBar and AzPortalMenu.">
+    <AzSearchBox @bind-Value="_filter" Placeholder="Filter services" Style="max-width:320px;margin-bottom:20px" />
+    @foreach (var group in DemoData.Pages.Where(Matches).GroupBy(p => p.Group))
+    {
+        <h2 style="font-size:16px;margin:8px 0">@group.Key</h2>
+        <div class="demo-grid3" style="margin-bottom:24px">
+            @foreach (var item in group)
+            {
+                <AzCard Title="@item.Title" Icon="@item.Icon" Href="@item.Href">@item.Summary</AzCard>
+            }
+        </div>
+    }
+    @if (!DemoData.Pages.Any(Matches))
+    {
+        <AzEmptyState Title="No services found" Description="Try a different filter." Icon="@AzIcons.Search" />
+    }
+</DemoPage>
+
+@code {
+    private string? _filter;
+
+    private bool Matches(DemoPageInfo page) => string.IsNullOrWhiteSpace(_filter)
+        || page.Title.Contains(_filter, StringComparison.OrdinalIgnoreCase) || page.Summary.Contains(_filter, StringComparison.OrdinalIgnoreCase);
+}

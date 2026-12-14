@@ -1,0 +1,20 @@
+.az-stepper { display: flex; list-style: none; margin: 0; padding: 0; }
+.az-stepper__step { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
+.az-stepper__step::before { content: ""; position: absolute; top: 11px; right: 50%; width: 100%; height: 2px; background: var(--az-border-2); }
+.az-stepper__step:first-child::before { display: none; }
+.az-stepper__step--done::before, .az-stepper__step--current::before { background: var(--az-accent); }
+.az-stepper__marker { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 2px solid var(--az-border-2); border-radius: 50%; background: var(--az-bg); color: var(--az-fg-2); font-size: 12px; font-weight: 600; }
+button.az-stepper__marker { cursor: pointer; }
+.az-stepper__step--done .az-stepper__marker { background: var(--az-primary-bg); border-color: var(--az-primary-bg); color: var(--az-on-accent); }
+.az-stepper__step--current .az-stepper__marker { border-color: var(--az-accent); color: var(--az-accent); }
+.az-stepper__step--error .az-stepper__marker { background: var(--az-error); border-color: var(--az-error); color: var(--az-bg); }
+.az-stepper__text { display: flex; flex-direction: column; padding: 0 4px; }
+.az-stepper__step--current .az-stepper__title { font-weight: 600; }
+.az-stepper__desc { color: var(--az-fg-2); font-size: var(--az-font-size-sm); }
+.az-stepper--vertical { flex-direction: column; }
+.az-stepper--vertical .az-stepper__step { flex-direction: row; align-items: flex-start; text-align: left; gap: 12px; padding-bottom: 20px; }
+.az-stepper--vertical .az-stepper__step::before { top: auto; bottom: 100%; right: auto; left: 11px; width: 2px; height: calc(100% - 24px); transform: translateY(100%); margin-bottom: -24px; }
+.az-stepper--vertical .az-stepper__step:first-child::before { display: block; }
+.az-stepper--vertical .az-stepper__step:last-child::before { display: none; }
+.az-stepper--vertical .az-stepper__step::before { top: 24px; bottom: 0; height: auto; transform: none; margin: 0; }
+.az-stepper--vertical .az-stepper__text { padding: 2px 0 0; }

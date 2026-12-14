@@ -1,0 +1,148 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IDisposable
+@inject AzuraJs Js
+<div class="@Cls("az-dash", Editable ? "az-dash--edit" : null)" style="--az-tile:@(CellSize)px;@Style" @attributes="AdditionalAttributes">
+    @foreach (var item in Tiles)
+    {
+        var tile = item;
+        <article class="az-tile @(_over == tile && _drag != tile ? "az-tile--over" : null) @(_drag == tile ? "az-tile--drag" : null)" style="grid-column:span @tile.ColSpan;grid-row:span @tile.RowSpan" @key="tile.Id" aria-label="@tile.Title"
+                 draggable="@(Editable ? "true" : "false")" data-az-drag="@(Editable ? "" : null)"
+                 @ondragstart="() => _drag = tile" @ondragenter="() => _over = tile" @ondragover:preventDefault="true" @ondrop="() => Drop(tile)" @ondragend="EndDrag">
+            <header class="az-tile__head">
+                <div class="az-tile__titles">
+                    <h3 class="az-tile__title">
+                        @if (tile.Href is not null)
+                        {
+                            <a href="@tile.Href">@tile.Title</a>
+                        }
+                        else
+                        {
+                            @tile.Title
+                        }
+                    </h3>
+                    @if (tile.Subtitle is not null)
+                    {
+                        <div class="az-tile__subtitle">@tile.Subtitle</div>
+                    }
+                </div>
+                @if (ShowTileMenu)
+                {
+                    <AzMenuButton IconOnly="true" Icon="@AzIcons.More" Appearance="AzButtonAppearance.Subtle" ShowChevron="false" AriaLabel="@($"{tile.Title} menu")" Placement="AzPlacement.BottomEnd">
+                        @if (TileMenu is not null)
+                        {
+                            @TileMenu(tile)
+                            <AzMenuDivider />
+                        }
+                        <AzMenuItem Text="Resize" Icon="@AzIcons.Maximize">
+                            <SubItems>
+                                @foreach (var (c, r) in Sizes)
+                                {
+                                    <AzMenuItem Text="@($"{c} x {r}")" Checked="@(tile.ColSpan == c && tile.RowSpan == r ? true : null)" OnClick="() => Resize(tile, c, r)" />
+                                }
+                            </SubItems>
+                        </AzMenuItem>
+                        <AzMenuItem Text="Move to front" Icon="@AzIcons.ArrowUp" OnClick="() => MoveTo(tile, 0)" />
+                        <AzMenuItem Text="Remove from dashboard" Icon="@AzIcons.Delete" OnClick="() => Remove(tile)" />
+                    </AzMenuButton>
+                }
+            </header>
+            <div class="az-tile__body">
+                @if (tile.Content is not null)
+                {
+                    @tile.Content
+                }
+                else if (TileTemplate is not null)
+                {
+                    @TileTemplate(tile)
+                }
+            </div>
+            @if (Editable)
+            {
+                <span class="az-tile__resize" title="Drag to resize" aria-hidden="true" data-az-nodrag @onpointerdown="e => StartResize(tile, e)" @onpointerdown:stopPropagation="true"></span>
+            }
+        </article>
+    }
+</div>
+
+@code {
+    private static readonly (int, int)[] Sizes = [(2, 2), (4, 2), (4, 4), (6, 4), (8, 4)];
+    private AzTile? _drag, _over;
+    private DotNetObjectReference<AzDashboard>? _ref;
+
+    /// <summary>The tiles, in display order.</summary>
+    [Parameter, EditorRequired] public IList<AzTile> Tiles { get; set; } = [];
+    /// <summary>Raised after tiles are reordered, resized or removed.</summary>
+    [Parameter] public EventCallback<IList<AzTile>> TilesChanged { get; set; }
+    /// <summary>Enables drag-reordering and the resize handles.</summary>
+    [Parameter] public bool Editable { get; set; }
+    /// <summary>Shows the "..." menu in each tile header.</summary>
+    [Parameter] public bool ShowTileMenu { get; set; } = true;
+    /// <summary>Size of one grid cell in pixels.</summary>
+    [Parameter] public int CellSize { get; set; } = 85;
+    /// <summary>Renders tiles that have no <c>Content</c> of their own.</summary>
+    [Parameter] public RenderFragment<AzTile>? TileTemplate { get; set; }
+    /// <summary>Extra menu items for a tile.</summary>
+    [Parameter] public RenderFragment<AzTile>? TileMenu { get; set; }
+    /// <summary>Raised when a tile is removed.</summary>
+    [Parameter] public EventCallback<AzTile> OnTileRemoved { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Js.EnsureLoadedAsync();
+    }
+
+    private Task Changed() => TilesChanged.InvokeAsync(Tiles);
+
+    private async Task Drop(AzTile target)
+    {
+        var dragged = _drag;
+        _drag = _over = null;
+        if (dragged is null || dragged == target) return;
+        var to = Tiles.IndexOf(target);
+        Tiles.Remove(dragged);
+        Tiles.Insert(Math.Min(to, Tiles.Count), dragged);
+        await Changed();
+    }
+
+    private void EndDrag() => _drag = _over = null;
+
+    private async Task MoveTo(AzTile tile, int index)
+    {
+        Tiles.Remove(tile);
+        Tiles.Insert(index, tile);
+        await Changed();
+    }
+
+    private async Task Resize(AzTile tile, int cols, int rows)
+    {
+        tile.ColSpan = Math.Clamp(cols, 1, 12);
+        tile.RowSpan = Math.Clamp(rows, 1, 12);
+        await Changed();
+    }
+
+    private async Task Remove(AzTile tile)
+    {
+        Tiles.Remove(tile);
+        await OnTileRemoved.InvokeAsync(tile);
+        await Changed();
+    }
+
+    private async Task StartResize(AzTile tile, PointerEventArgs e)
+    {
+        _ref ??= DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("trackDrag", _ref, new { startX = e.ClientX, startY = e.ClientY, token = tile.Id, cursor = "nwse-resize" });
+    }
+
+    /// <summary>Called from script when a tile resize drag ends.</summary>
+    [JSInvokable]
+    public async Task OnDragEnd(double dx, double dy, double size, string token)
+    {
+        if (Tiles.FirstOrDefault(t => t.Id == token) is not { } tile) return;
+        var unit = CellSize + 8.0;
+        await Resize(tile, tile.ColSpan + (int)Math.Round(dx / unit), tile.RowSpan + (int)Math.Round(dy / unit));
+        StateHasChanged();
+    }
+
+    public void Dispose() => _ref?.Dispose();
+}

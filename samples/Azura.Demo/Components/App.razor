@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <script src="_content/Azura.Components/azura-theme-init.js"></script>
+    <link rel="stylesheet" href="_content/Azura.Components/azura.css" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="Azura.Demo.styles.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l9 5v10l-9 5-9-5V7z' fill='%230078d4'/%3E%3Cpath d='M12 7l4.5 9h-2.2l-.8-1.8h-3l-.8 1.800H7.500z' fill='%23fff'/%3E%3C/svg%3E" />
+    <HeadOutlet @rendermode="Mode" />
+</head>
+<body>
+    <Routes @rendermode="Mode" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>
+
+@code {
+    private static readonly IComponentRenderMode Mode = new Microsoft.AspNetCore.Components.Web.InteractiveServerRenderMode(prerender: false);
+}

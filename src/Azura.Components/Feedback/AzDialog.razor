@@ -1,0 +1,85 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IAsyncDisposable
+@inject AzuraJs Js
+@if (Open)
+{
+    <div class="az-dialog-backdrop" @onclick="Backdrop">
+        <div @ref="_el" class="@Cls("az-dialog", $"az-dialog--{Size.Css()}")" style="@Style" role="@Role" aria-modal="true" aria-labelledby="@_titleId" tabindex="-1"
+             @onclick:stopPropagation="true" @onkeydown="OnKey" @attributes="AdditionalAttributes">
+            <header class="az-dialog__header">
+                <h2 id="@_titleId" class="az-dialog__title">@Title</h2>
+                @if (ShowClose)
+                {
+                    <button type="button" class="az-dialog__close" aria-label="Close" @onclick="CloseAsync"><AzIcon Name="@AzIcons.Close" /></button>
+                }
+            </header>
+            <div class="az-dialog__body">@ChildContent</div>
+            @if (Footer is not null)
+            {
+                <footer class="az-dialog__footer">@Footer</footer>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private readonly string _key = NewId("dlg");
+    private readonly string _titleId = NewId("dlg-t");
+    private ElementReference _el;
+    private bool _trapped;
+
+    /// <summary>Whether the dialog is open.</summary>
+    [Parameter] public bool Open { get; set; }
+    /// <summary>Raised when the dialog closes itself.</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    /// <summary>Dialog title.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Width (Small, Medium, Large).</summary>
+    [Parameter] public AzSize Size { get; set; } = AzSize.Medium;
+    /// <summary>Shows the close button.</summary>
+    [Parameter] public bool ShowClose { get; set; } = true;
+    /// <summary>Closes when the backdrop is clicked.</summary>
+    [Parameter] public bool LightDismiss { get; set; }
+    /// <summary>Closes when Escape is pressed.</summary>
+    [Parameter] public bool CloseOnEscape { get; set; } = true;
+    /// <summary>ARIA role: dialog or alertdialog.</summary>
+    [Parameter] public string Role { get; set; } = "dialog";
+    /// <summary>Raised after the dialog was closed by the user.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>Dialog content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Footer buttons.</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open && !_trapped)
+        {
+            _trapped = true;
+            await Js.InvokeVoidAsync("trapFocus", _key, _el);
+        }
+        else if (!Open && _trapped)
+        {
+            _trapped = false;
+            await Js.InvokeVoidAsync("releaseFocus", _key);
+        }
+    }
+
+    /// <summary>Closes the dialog.</summary>
+    public async Task CloseAsync()
+    {
+        Open = false;
+        await OpenChanged.InvokeAsync(false);
+        await OnClose.InvokeAsync();
+    }
+
+    private Task Backdrop() => LightDismiss ? CloseAsync() : Task.CompletedTask;
+
+    private Task OnKey(KeyboardEventArgs e) => e.Key == "Escape" && CloseOnEscape ? CloseAsync() : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_trapped) await Js.InvokeVoidAsync("releaseFocus", _key);
+    }
+}

@@ -1,0 +1,33 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<AzCallout @bind-Open="_open" Placement="Placement" Class="@Class" Style="@Style">
+    <Trigger>
+        <button type="button" class="az-info-balloon" aria-label="@AriaLabel" aria-expanded="@(_open ? "true" : "false")" @attributes="AdditionalAttributes">
+            <AzIcon Name="@AzIcons.Info" Size="14" />
+        </button>
+    </Trigger>
+    <ChildContent>
+        @Text@ChildContent
+        @if (LinkText is not null)
+        {
+            <div style="margin-top:8px"><AzLink Href="@LinkHref" Target="_blank" External="true">@LinkText</AzLink></div>
+        }
+    </ChildContent>
+</AzCallout>
+
+@code {
+    private bool _open;
+
+    /// <summary>Help text.</summary>
+    [Parameter] public string? Text { get; set; }
+    /// <summary>Text of an optional "Learn more" link.</summary>
+    [Parameter] public string? LinkText { get; set; }
+    /// <summary>Address of the optional link.</summary>
+    [Parameter] public string? LinkHref { get; set; }
+    /// <summary>Accessible label of the icon button.</summary>
+    [Parameter] public string AriaLabel { get; set; } = "More information";
+    /// <summary>Preferred placement of the balloon.</summary>
+    [Parameter] public AzPlacement Placement { get; set; } = AzPlacement.RightStart;
+    /// <summary>Rich help content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

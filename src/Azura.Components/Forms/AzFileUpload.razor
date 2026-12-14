@@ -1,0 +1,70 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<div class="@Cls("az-upload-wrap")" style="@Style">
+    <div class="az-upload @(_over ? "az-upload--over" : null) @(Disabled ? "az-upload--disabled" : null)" @ondragenter="() => _over = true" @ondragleave="() => _over = false" @ondrop="() => _over = false">
+        <InputFile OnChange="Changed" multiple="@Multiple" accept="@Accept" disabled="@Disabled" id="@Id" aria-label="@AriaLabel" @attributes="AdditionalAttributes" />
+        <div class="az-upload__content">
+            <AzIcon Name="@AzIcons.Upload" Size="28" />
+            <div>Drag and drop @(Multiple ? "files" : "a file") here or <span class="az-link">browse</span></div>
+            @if (Hint is not null)
+            {
+                <div class="az-upload__hint">@Hint</div>
+            }
+        </div>
+    </div>
+    @if (_files.Count > 0)
+    {
+        <ul class="az-upload__list" aria-label="Selected files">
+            @foreach (var file in _files)
+            {
+                <li>
+                    <AzIcon Name="@AzIcons.Document" />
+                    <span class="az-upload__name">@file.Name</span>
+                    <span class="az-upload__size">@Size(file.Size)</span>
+                    <button type="button" class="az-upload__remove" aria-label="@($"Remove {file.Name}")" @onclick="() => Remove(file)"><AzIcon Name="@AzIcons.Close" Size="12" /></button>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private readonly List<IBrowserFile> _files = [];
+    private bool _over;
+
+    /// <summary>Allows several files.</summary>
+    [Parameter] public bool Multiple { get; set; }
+    /// <summary>Accepted file types (the input's accept attribute).</summary>
+    [Parameter] public string? Accept { get; set; }
+    /// <summary>Maximum number of files accepted at once.</summary>
+    [Parameter] public int MaxFiles { get; set; } = 10;
+    /// <summary>Hint text, e.g. size limits.</summary>
+    [Parameter] public string? Hint { get; set; }
+    /// <summary>Disables the control.</summary>
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>Element id of the file input.</summary>
+    [Parameter] public string? Id { get; set; }
+    /// <summary>Accessible label.</summary>
+    [Parameter] public string AriaLabel { get; set; } = "Upload files";
+    /// <summary>Raised with the current list of files whenever it changes.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<IBrowserFile>> OnFilesChanged { get; set; }
+
+    private async Task Changed(InputFileChangeEventArgs e)
+    {
+        _over = false;
+        if (!Multiple) _files.Clear();
+        _files.AddRange(e.FileCount <= MaxFiles ? e.GetMultipleFiles(MaxFiles) : e.GetMultipleFiles(e.FileCount).Take(MaxFiles));
+        await OnFilesChanged.InvokeAsync(_files.ToArray());
+    }
+
+    private async Task Remove(IBrowserFile file)
+    {
+        _files.Remove(file);
+        await OnFilesChanged.InvokeAsync(_files.ToArray());
+    }
+
+    private static string Size(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B", < 1024 * 1024 => $"{bytes / 1024.0:0.#} KB", < 1024L * 1024 * 1024 => $"{bytes / (1024.0 * 1024):0.#} MB", _ => $"{bytes / (1024.0 * 1024 * 1024):0.##} GB"
+    };
+}

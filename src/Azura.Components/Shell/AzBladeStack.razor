@@ -1,0 +1,68 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IDisposable
+@inject IBladeService Blades
+@inject AzuraJs Js
+<div @ref="_el" class="@Cls("az-blade-stack")" style="@Style" @attributes="AdditionalAttributes">
+    @ChildContent
+    @if (UseService)
+    {
+        @foreach (var blade in Blades.Blades)
+        {
+            var b = blade;
+            <CascadingValue Value="b" IsFixed="true" @key="b.Id">
+                @if (b.ComponentType is not null && b.Options.OwnChrome)
+                {
+                    <DynamicComponent Type="b.ComponentType" Parameters="b.Parameters!" />
+                }
+                else
+                {
+                    <AzBlade Title="@b.Title" Subtitle="@b.Options.Subtitle" Icon="@b.Options.Icon" Size="b.Options.Size" ShowPin="b.Options.ShowPin" NoPadding="b.Options.NoPadding"
+                             Maximized="b.Maximized" Pinned="b.Pinned">
+                        @if (b.ComponentType is not null)
+                        {
+                            <DynamicComponent Type="b.ComponentType" Parameters="b.Parameters!" />
+                        }
+                        else
+                        {
+                            @b.Content
+                        }
+                    </AzBlade>
+                }
+            </CascadingValue>
+        }
+    }
+</div>
+
+@code {
+    private ElementReference _el;
+    private bool _scroll;
+
+    /// <summary>Blades declared in markup; they stay at the left of the stack.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Also renders the blades opened through <see cref="IBladeService"/>.</summary>
+    [Parameter] public bool UseService { get; set; } = true;
+    /// <summary>Closes the service blades when the stack is removed (e.g. on navigation).</summary>
+    [Parameter] public bool CloseOnDispose { get; set; } = true;
+
+    protected override void OnInitialized() => Blades.Changed += Refresh;
+
+    private void Refresh()
+    {
+        _scroll = true;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_scroll) return;
+        _scroll = false;
+        await Js.InvokeVoidAsync("scrollToEnd", _el);
+    }
+
+    public void Dispose()
+    {
+        Blades.Changed -= Refresh;
+        if (UseService && CloseOnDispose) Blades.CloseAll();
+    }
+}

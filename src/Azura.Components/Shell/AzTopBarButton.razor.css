@@ -1,0 +1,6 @@
+.az-tbb { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: var(--az-topbar-height); padding: 0; border: 0; background: transparent; color: var(--az-topbar-fg); cursor: pointer; outline-offset: -2px; }
+.az-tbb:hover { background: var(--az-topbar-hover); }
+.az-tbb:focus-visible { outline-color: var(--az-topbar-fg); }
+.az-tbb--active { background: var(--az-bg); color: var(--az-fg); }
+.az-tbb--active:hover { background: var(--az-bg); }
+.az-tbb__badge { position: absolute; top: 5px; right: 5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--az-bg); color: var(--az-fg); border: 1px solid var(--az-topbar-bg); font-size: 10px; font-weight: 700; line-height: 14px; text-align: center; }

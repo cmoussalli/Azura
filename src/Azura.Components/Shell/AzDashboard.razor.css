@@ -1,0 +1,14 @@
+.az-dash { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--az-tile), 1fr)); grid-auto-rows: var(--az-tile); grid-auto-flow: dense; gap: 8px; }
+.az-tile { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--az-surface); border: 1px solid var(--az-border); border-radius: var(--az-radius); box-shadow: var(--az-shadow-1); }
+.az-dash--edit .az-tile { cursor: move; }
+.az-tile--over { outline: 2px dashed var(--az-accent); outline-offset: 2px; }
+.az-tile--drag { opacity: .5; }
+.az-tile__head { display: flex; align-items: flex-start; gap: 4px; flex: none; padding: 8px 4px 2px 12px; }
+.az-tile__titles { flex: 1; min-width: 0; }
+.az-tile__title { font-size: 14px; line-height: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.az-tile__title a { color: inherit; text-decoration: none; }
+.az-tile__title a:hover { color: var(--az-link); text-decoration: underline; }
+.az-tile__subtitle { color: var(--az-fg-2); font-size: var(--az-font-size-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.az-tile__body { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px 10px; }
+.az-tile__resize { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, var(--az-border-input) 50%, var(--az-border-input) 60%, transparent 60%, transparent 70%, var(--az-border-input) 70%, var(--az-border-input) 80%, transparent 80%); }
+@media (max-width: 600px) { .az-tile { grid-column: 1 / -1 !important; } }

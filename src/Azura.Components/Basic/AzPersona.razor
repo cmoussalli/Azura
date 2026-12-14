@@ -1,0 +1,54 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<span class="@Cls("az-persona")" style="@Style" @attributes="AdditionalAttributes">
+    <span class="az-persona__avatar" style="width:@(Size)px;height:@(Size)px;font-size:@(Math.Max(10, Size * 0.4).Px())px;background:@Background" aria-hidden="true">
+        @if (ImageUrl is not null)
+        {
+            <img src="@ImageUrl" alt="" />
+        }
+        else
+        {
+            @Initials
+        }
+    </span>
+    @if (!AvatarOnly)
+    {
+        <span class="az-persona__text">
+            <span class="az-persona__name">@Name</span>
+            @if (Secondary is not null)
+            {
+                <span class="az-persona__secondary">@Secondary</span>
+            }
+        </span>
+    }
+    else
+    {
+        <span class="az-sr-only">@Name</span>
+    }
+</span>
+
+@code {
+    private static readonly string[] Colors = ["#0078d4", "#8764b8", "#038387", "#ca5010", "#498205", "#c239b3", "#4f6bed", "#986f0b"];
+
+    /// <summary>Display name.</summary>
+    [Parameter] public string Name { get; set; } = "";
+    /// <summary>Secondary line (email, role).</summary>
+    [Parameter] public string? Secondary { get; set; }
+    /// <summary>Photo address; initials are shown when omitted.</summary>
+    [Parameter] public string? ImageUrl { get; set; }
+    /// <summary>Avatar diameter in pixels.</summary>
+    [Parameter] public int Size { get; set; } = 28;
+    /// <summary>Shows only the avatar.</summary>
+    [Parameter] public bool AvatarOnly { get; set; }
+
+    private string Initials
+    {
+        get
+        {
+            var parts = Name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length switch { 0 => "?", 1 => parts[0][..1].ToUpperInvariant(), _ => (parts[0][..1] + parts[^1][..1]).ToUpperInvariant() };
+        }
+    }
+
+    private string Background => Colors[(int)((uint)Name.Aggregate(17, (h, c) => unchecked(h * 31 + c)) % (uint)Colors.Length)];
+}

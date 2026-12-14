@@ -1,0 +1,51 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@inject AzuraJs Js
+<div class="@Cls("az-copy")" style="@Style">
+    <div class="az-input-box az-input-box--readonly">
+        <input id="@Id" type="@(Secret && !_show ? "password" : "text")" value="@Value" readonly aria-label="@AriaLabel" class="@(Monospace ? "az-mono" : null)" @attributes="AdditionalAttributes" />
+        @if (Secret)
+        {
+            <button type="button" class="az-input-box__btn" aria-label="@(_show ? "Hide value" : "Show value")" aria-pressed="@(_show ? "true" : "false")" @onclick="() => _show = !_show">
+                <AzIcon Name="@(_show ? AzIcons.EyeOff : AzIcons.Eye)" />
+            </button>
+        }
+        <button type="button" class="az-input-box__btn az-copy__btn" aria-label="Copy to clipboard" title="Copy to clipboard" @onclick="Copy">
+            <AzIcon Name="@(_copied ? AzIcons.Check : AzIcons.Copy)" />
+            @if (_copied)
+            {
+                <span class="az-copy__bubble">Copied</span>
+            }
+        </button>
+    </div>
+    <span class="az-sr-only" role="status" aria-live="polite">@(_copied ? "Copied to clipboard" : "")</span>
+</div>
+
+@code {
+    private bool _show, _copied;
+    private int _version;
+
+    /// <summary>The text to show and copy.</summary>
+    [Parameter] public string? Value { get; set; }
+    /// <summary>Masks the value until the user reveals it (for keys and connection strings).</summary>
+    [Parameter] public bool Secret { get; set; }
+    /// <summary>Uses the monospace font.</summary>
+    [Parameter] public bool Monospace { get; set; } = true;
+    /// <summary>Element id of the input.</summary>
+    [Parameter] public string? Id { get; set; }
+    /// <summary>Accessible label.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+    /// <summary>Raised after the value was copied.</summary>
+    [Parameter] public EventCallback OnCopied { get; set; }
+
+    private async Task Copy()
+    {
+        var version = ++_version;
+        _copied = await Js.InvokeAsync<bool>("copyText", Value ?? "");
+        if (!_copied) return;
+        await OnCopied.InvokeAsync();
+        StateHasChanged();
+        await Task.Delay(2000);
+        if (version == _version) _copied = false;
+    }
+}

@@ -1,0 +1,4 @@
+.az-copy { width: 100%; }
+.az-copy__btn { position: relative; }
+.az-copy__btn ::deep .az-icon { color: var(--az-accent); }
+.az-copy__bubble { position: absolute; right: 0; bottom: calc(100% + 6px); padding: 3px 8px; background: var(--az-surface); color: var(--az-fg); border: 1px solid var(--az-border-2); border-radius: var(--az-radius); box-shadow: var(--az-shadow-2); font-size: var(--az-font-size-sm); white-space: nowrap; z-index: 5; }

@@ -1,0 +1,10 @@
+.az-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: var(--az-control-height); position: relative; cursor: pointer; }
+.az-toggle--disabled { color: var(--az-fg-disabled); cursor: default; }
+.az-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.az-toggle__track { display: inline-flex; align-items: center; flex: none; width: 40px; height: 20px; padding: 0 3px; border: 1px solid var(--az-border-input); border-radius: 10px; background: var(--az-bg); }
+.az-toggle__thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--az-fg-2); transition: transform .1s; }
+.az-toggle--on .az-toggle__track { background: var(--az-primary-bg); border-color: var(--az-primary-bg); }
+.az-toggle--on .az-toggle__thumb { background: var(--az-on-accent); transform: translateX(20px); }
+.az-toggle--disabled .az-toggle__track { border-color: var(--az-fg-disabled); background: var(--az-bg-disabled); }
+.az-toggle--disabled .az-toggle__thumb { background: var(--az-fg-disabled); }
+.az-toggle input:focus-visible + .az-toggle__track { outline: 2px solid var(--az-focus); outline-offset: 1px; }

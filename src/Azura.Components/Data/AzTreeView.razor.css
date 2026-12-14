@@ -1,0 +1,6 @@
+.az-tree__row { display: flex; align-items: center; gap: 2px; min-height: 28px; padding-right: 4px; }
+.az-tree__row:hover { background: var(--az-bg-hover); }
+.az-tree__row--selected, .az-tree__row--selected:hover { background: var(--az-bg-selected); }
+.az-tree__toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; color: var(--az-fg-2); cursor: pointer; }
+.az-tree__label { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 4px; border: 0; background: transparent; color: var(--az-fg); font-size: var(--az-font-size); text-align: left; white-space: nowrap; cursor: pointer; outline-offset: -2px; }
+.az-tree__label span { overflow: hidden; text-overflow: ellipsis; }

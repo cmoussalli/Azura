@@ -1,0 +1,65 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<div class="@Cls("az-card", Clickable ? "az-card--click" : null, Selected ? "az-card--selected" : null)" style="@Style" @attributes="AdditionalAttributes">
+    @if (Title is not null || Icon is not null || HeaderActions is not null)
+    {
+        <div class="az-card__head">
+            @if (Icon is not null)
+            {
+                <AzIcon Name="@Icon" Size="20" Color="var(--az-accent)" />
+            }
+            <div class="az-card__titles">
+                <h3 class="az-card__title">
+                    @if (Href is not null)
+                    {
+                        <a class="az-card__link" href="@Href">@Title</a>
+                    }
+                    else if (OnClick.HasDelegate)
+                    {
+                        <button type="button" class="az-card__link" @onclick="OnClick">@Title</button>
+                    }
+                    else
+                    {
+                        @Title
+                    }
+                </h3>
+                @if (Subtitle is not null)
+                {
+                    <div class="az-card__subtitle">@Subtitle</div>
+                }
+            </div>
+            @HeaderActions
+        </div>
+    }
+    @if (ChildContent is not null)
+    {
+        <div class="az-card__body">@ChildContent</div>
+    }
+    @if (Footer is not null)
+    {
+        <div class="az-card__footer">@Footer</div>
+    }
+</div>
+
+@code {
+    /// <summary>Card title.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Secondary text.</summary>
+    [Parameter] public string? Subtitle { get; set; }
+    /// <summary>Icon name.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>Makes the whole card a link to this address.</summary>
+    [Parameter] public string? Href { get; set; }
+    /// <summary>Makes the whole card clickable.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    /// <summary>Shows the selected border.</summary>
+    [Parameter] public bool Selected { get; set; }
+    /// <summary>Content at the right of the header.</summary>
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    /// <summary>Card body.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Card footer.</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    private bool Clickable => Href is not null || OnClick.HasDelegate;
+}

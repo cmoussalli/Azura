@@ -1,0 +1,4 @@
+.az-dropdown__panel { display: flex; flex-direction: column; max-height: inherit; }
+.az-dropdown__search { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--az-border); color: var(--az-fg-2); }
+.az-dropdown__search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; }
+.az-options { overflow: auto; max-height: 320px; }

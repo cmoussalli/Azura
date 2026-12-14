@@ -1,0 +1,66 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IDisposable
+@inject IDialogService Dialogs
+@foreach (var dialog in Dialogs.Dialogs)
+{
+    var d = dialog;
+    <AzDialog @key="d" Open="true" Title="@d.Title" Size="d.Options.Size" LightDismiss="d.Options.LightDismiss" Role="@(d.Kind == AzDialogKind.Custom ? "dialog" : "alertdialog")"
+              OnClose="() => d.Close(null)" Class="@Class" ChildContent="Body(d)" Footer="@(d.Kind == AzDialogKind.Custom ? null : Buttons(d))" />
+}
+
+@code {
+    private RenderFragment Body(AzDialogInstance d) => @<text>
+        @if (d.Kind == AzDialogKind.Custom)
+        {
+            <CascadingValue Value="d" IsFixed="true">
+                <DynamicComponent Type="d.ComponentType!" Parameters="d.Parameters!" />
+            </CascadingValue>
+        }
+        else if (d.Kind == AzDialogKind.ConfirmDelete)
+        {
+            <p>@d.Message</p>
+            <AzFormField>
+                <LabelContent>Enter <strong>@d.ExpectedText</strong> to confirm</LabelContent>
+                <ChildContent>
+                    <AzTextBox Value="@Typed(d)" ValueChanged="v => _typed[d] = v ?? string.Empty" Immediate="true" data-az-autofocus="" autocomplete="off" />
+                </ChildContent>
+            </AzFormField>
+        }
+        else
+        {
+            <p style="margin:0;white-space:pre-line">@d.Message</p>
+        }
+    </text>;
+
+    private RenderFragment Buttons(AzDialogInstance d) => @<text>
+        @if (d.Kind == AzDialogKind.Alert)
+        {
+            <AzButton Appearance="AzButtonAppearance.Primary" OnClick="() => d.Close(true)" data-az-autofocus="">@d.Options.ConfirmText</AzButton>
+        }
+        else if (d.Kind == AzDialogKind.ConfirmDelete)
+        {
+            <AzButton Appearance="AzButtonAppearance.Danger" Disabled="@(!string.Equals(Typed(d), d.ExpectedText, StringComparison.Ordinal))" OnClick="() => d.Close(true)">@d.Options.ConfirmText</AzButton>
+            <AzButton OnClick="() => d.Close(null)">@d.Options.CancelText</AzButton>
+        }
+        else
+        {
+            <AzButton Appearance="@(d.Options.Danger ? AzButtonAppearance.Danger : AzButtonAppearance.Primary)" OnClick="() => d.Close(true)">@d.Options.ConfirmText</AzButton>
+            <AzButton OnClick="() => d.Close(null)">@d.Options.CancelText</AzButton>
+        }
+    </text>;
+
+    private readonly Dictionary<AzDialogInstance, string> _typed = [];
+
+    protected override void OnInitialized() => Dialogs.Changed += Refresh;
+
+    private string Typed(AzDialogInstance d) => _typed.GetValueOrDefault(d, "");
+
+    private void Refresh()
+    {
+        foreach (var stale in _typed.Keys.Where(k => !Dialogs.Dialogs.Contains(k)).ToList()) _typed.Remove(stale);
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Dialogs.Changed -= Refresh;
+}

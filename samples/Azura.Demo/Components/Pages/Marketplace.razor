@@ -1,0 +1,96 @@
+@page "/marketplace"
+@inject IToastService Toasts
+<DemoPage Title="Marketplace" Subtitle="AzGallery, AzGalleryCard" Icon="@AzIcons.Bag" Wide="true">
+    <div style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px">
+        <nav aria-label="Categories">
+            <AzList TItem="string" Items="Categories" @bind-SelectedItem="_category" Dividers="false" />
+        </nav>
+        <div>
+            <div class="az-row" style="margin-bottom:16px">
+                <AzSearchBox @bind-Value="_search" Placeholder="Search the Marketplace" Style="max-width:360px" />
+                <AzDropdown TValue="string" @bind-Values="_publishers" Multiple="true" Items="Publishers" Placeholder="Publisher: all" Style="width:200px" AriaLabel="Publisher" />
+                <AzCheckbox @bind-Value="_favoritesOnly" Label="Favorites only" />
+            </div>
+            @if (!Filtered.Any())
+            {
+                <AzEmptyState Title="No offers found" Description="Try a different search term or category.">
+                    <Actions><AzButton OnClick="Clear">Clear filters</AzButton></Actions>
+                </AzEmptyState>
+            }
+            else
+            {
+                <AzGallery>
+                    @foreach (var offer in Filtered)
+                    {
+                        var o = offer;
+                        <AzGalleryCard @key="o.Title" Title="@o.Title" Publisher="@o.Publisher" Category="@o.Category" Description="@o.Description" Icon="@o.Icon" IconColor="@o.Color" ShowFavorite="true"
+                                       Favorite="@_favorites.Contains(o.Title)" FavoriteChanged="v => { if (v) _favorites.Add(o.Title); else _favorites.Remove(o.Title); }"
+                                       OnClick="@(() => _details = o)" OnCreate="@(() => Toasts.Show($"Create {o.Title}", "In a real portal this opens the create wizard.", AzStatusKind.Info))" />
+                    }
+                </AzGallery>
+            }
+        </div>
+    </div>
+</DemoPage>
+
+<AzContextPane Open="@(_details is not null)" OpenChanged="_ => _details = null" Title="@_details?.Title" Subtitle="@_details?.Publisher" Size="AzSize.Medium">
+    <ChildContent>
+        @if (_details is not null)
+        {
+            <p>@_details.Description</p>
+            <AzPropertyList>
+                <AzProperty Label="Publisher" Value="@_details.Publisher" />
+                <AzProperty Label="Category" Value="@_details.Category" />
+                <AzProperty Label="Pricing" Value="Pay as you go" />
+            </AzPropertyList>
+        }
+    </ChildContent>
+    <Footer>
+        <AzButton Appearance="AzButtonAppearance.Primary" Href="create">Create</AzButton>
+        <AzButton OnClick="() => _details = null">Close</AzButton>
+    </Footer>
+</AzContextPane>
+
+@code {
+    private sealed record Offer(string Title, string Publisher, string Category, string Icon, string Color, string Description);
+
+    private static readonly Offer[] Offers =
+    [
+        new("Web app", "Azura", "Web", AzIcons.Globe, "#4f6bed", "Host web applications and APIs on a fully managed platform with built-in scaling."),
+        new("Virtual machine", "Azura", "Compute", AzIcons.Monitor, "#0078d4", "Provision Linux and Windows virtual machines in seconds."),
+        new("Storage account", "Azura", "Storage", AzIcons.Database, "#038387", "Durable, highly available and massively scalable object, file and queue storage."),
+        new("SQL database", "Azura", "Databases", AzIcons.Database, "#ca5010", "A managed relational database service with automatic tuning and backups."),
+        new("Function app", "Azura", "Compute", AzIcons.Bolt, "#c19c00", "Run event-driven code without managing infrastructure."),
+        new("Key vault", "Azura", "Security", AzIcons.Key, "#8764b8", "Safeguard keys, secrets and certificates used by your apps."),
+        new("Virtual network", "Azura", "Networking", AzIcons.Network, "#498205", "Create your own private network in the cloud."),
+        new("Container registry", "Azura", "Containers", AzIcons.Cube, "#c239b3", "Store and manage container images across all types of deployments."),
+        new("Log analytics", "Northlight", "Monitoring", AzIcons.Pulse, "#0078d4", "Collect, search and visualize machine data from any source."),
+        new("Edge firewall", "Brightwall", "Security", AzIcons.Shield, "#a4262c", "A next-generation firewall with threat intelligence and central policy management."),
+        new("Search service", "Finder Labs", "Web", AzIcons.Search, "#038387", "Add a rich search experience to web and mobile apps."),
+        new("Mail delivery", "Postmark Hill", "Integration", AzIcons.Mail, "#4f6bed", "Reliable transactional email delivery with analytics.")
+    ];
+
+    private static readonly List<string> Categories = ["All", .. Offers.Select(o => o.Category).Distinct().Order()];
+    private static readonly List<AzOption<string>> Publishers = AzOption.From(Offers.Select(o => o.Publisher).Distinct().Order());
+
+    private readonly HashSet<string> _favorites = ["Web app"];
+    private string? _category = "All";
+    private string? _search;
+    private IReadOnlyCollection<string> _publishers = [];
+    private bool _favoritesOnly;
+    private Offer? _details;
+
+    private IEnumerable<Offer> Filtered => Offers.Where(o =>
+        (_category is null or "All" || o.Category == _category)
+        && (string.IsNullOrWhiteSpace(_search) || o.Title.Contains(_search, StringComparison.OrdinalIgnoreCase) || o.Description.Contains(_search, StringComparison.OrdinalIgnoreCase))
+        && (_publishers.Count == 0 || _publishers.Contains(o.Publisher))
+        && (!_favoritesOnly || _favorites.Contains(o.Title)));
+
+    private void Clear()
+    {
+        _category = "All";
+        _search = null;
+        _publishers = [];
+        _favoritesOnly = false;
+    }
+}

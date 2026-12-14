@@ -1,0 +1,18 @@
+@inject IBladeService Blades
+<p>This blade was opened with <code class="demo-code">IBladeService.Open</code>. It is level @Level.</p>
+<AzPropertyList LabelWidth="120px">
+    <AzProperty Label="Blade id" Value="@Blade?.Id" />
+    <AzProperty Label="Open blades" Value="@Blades.Blades.Count.ToString()" />
+</AzPropertyList>
+<div class="az-row" style="margin-top:16px">
+    <AzButton Appearance="AzButtonAppearance.Primary" OnClick="OpenChild">Open a child blade</AzButton>
+    <AzButton OnClick="() => Blade?.Close()">Close this blade</AzButton>
+</div>
+
+@code {
+    [Parameter] public int Level { get; set; } = 1;
+    [CascadingParameter] private AzBladeInstance? Blade { get; set; }
+
+    private void OpenChild() => Blades.Open<DemoChildBlade>($"Level {Level + 1}", new Dictionary<string, object?> { ["Level"] = Level + 1 },
+        new AzBladeOptions { Subtitle = "Child blade", Size = Level % 2 == 0 ? AzSize.Medium : AzSize.Small, ShowPin = true, Icon = AzIcons.Cube }, Blade);
+}

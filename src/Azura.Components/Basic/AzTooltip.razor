@@ -1,0 +1,19 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<span class="@Cls("az-tooltip", $"az-tooltip--{Placement.ToString().ToLowerInvariant()}")" style="@Style" @attributes="AdditionalAttributes">
+    <span class="az-tooltip__target" aria-describedby="@_id">@ChildContent</span>
+    <span class="az-tooltip__bubble" role="tooltip" id="@_id">@Text@Content</span>
+</span>
+
+@code {
+    private readonly string _id = NewId("tip");
+
+    /// <summary>Tooltip text.</summary>
+    [Parameter] public string? Text { get; set; }
+    /// <summary>Rich tooltip content.</summary>
+    [Parameter] public RenderFragment? Content { get; set; }
+    /// <summary>Side of the target the tooltip appears on (Top, Bottom, Left or Right).</summary>
+    [Parameter] public AzPlacement Placement { get; set; } = AzPlacement.Top;
+    /// <summary>The element the tooltip describes.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

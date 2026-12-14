@@ -1,0 +1,9 @@
+.az-metric { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.az-metric__label { display: flex; align-items: center; gap: 6px; color: var(--az-fg-2); font-size: var(--az-font-size-sm); }
+.az-metric__row { display: flex; align-items: baseline; gap: 6px; }
+.az-metric__value { font-size: 28px; line-height: 34px; font-weight: 600; }
+.az-metric__unit { color: var(--az-fg-2); }
+.az-metric__trend { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; font-size: var(--az-font-size-sm); font-weight: 600; color: var(--az-fg-2); }
+.az-metric__trend--good { color: var(--az-success); }
+.az-metric__trend--bad { color: var(--az-error); }
+.az-metric__footer { color: var(--az-fg-2); font-size: var(--az-font-size-sm); }

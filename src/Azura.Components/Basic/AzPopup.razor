@@ -1,0 +1,85 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IAsyncDisposable
+@inject AzuraJs Js
+@if (Open)
+{
+    <div @ref="_el" id="@Id" class="@Cls("az-popup")" style="@Style" role="@Role" aria-label="@AriaLabel" @attributes="AdditionalAttributes">@ChildContent</div>
+}
+
+@code {
+    private readonly string _key = NewId("pop");
+    private ElementReference _el;
+    private bool _shown;
+    private DotNetObjectReference<AzPopup>? _ref;
+
+    /// <summary>Whether the popup is open.</summary>
+    [Parameter] public bool Open { get; set; }
+    /// <summary>Raised when the popup closes itself (outside click, Escape).</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    /// <summary>Element the popup is positioned against.</summary>
+    [Parameter] public ElementReference? Anchor { get; set; }
+    /// <summary>Viewport X coordinate, used when there is no anchor (context menus).</summary>
+    [Parameter] public double? X { get; set; }
+    /// <summary>Viewport Y coordinate, used when there is no anchor.</summary>
+    [Parameter] public double? Y { get; set; }
+    /// <summary>Preferred placement; flips to the opposite side when there is no room.</summary>
+    [Parameter] public AzPlacement Placement { get; set; } = AzPlacement.BottomStart;
+    /// <summary>Makes the popup at least as wide as its anchor.</summary>
+    [Parameter] public bool MatchWidth { get; set; }
+    /// <summary>Moves focus into the popup when it opens.</summary>
+    [Parameter] public bool AutoFocus { get; set; }
+    /// <summary>Closes when the user clicks outside the popup and its anchor.</summary>
+    [Parameter] public bool CloseOnOutsideClick { get; set; } = true;
+    /// <summary>Closes when Escape is pressed; focus returns to the anchor.</summary>
+    [Parameter] public bool CloseOnEscape { get; set; } = true;
+    /// <summary>Gap in pixels between anchor and popup.</summary>
+    [Parameter] public int Offset { get; set; } = 2;
+    /// <summary>Element id.</summary>
+    [Parameter] public string? Id { get; set; }
+    /// <summary>ARIA role (menu, listbox, dialog...).</summary>
+    [Parameter] public string? Role { get; set; }
+    /// <summary>Accessible label.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+    /// <summary>Raised after the popup closed itself.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>Popup content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open && !_shown)
+        {
+            _shown = true;
+            _ref ??= DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("showPopup", _key, _el, Anchor, new
+            {
+                placement = Placement.Js(), matchWidth = MatchWidth, autoFocus = AutoFocus, closeOnOutside = CloseOnOutsideClick,
+                closeOnEsc = CloseOnEscape, offset = Offset, x = X, y = Y
+            }, _ref);
+        }
+        else if (!Open && _shown)
+        {
+            _shown = false;
+            await Js.InvokeVoidAsync("hidePopup", _key);
+        }
+    }
+
+    /// <summary>Called from script when the popup is dismissed.</summary>
+    [JSInvokable]
+    public async Task NotifyClose()
+    {
+        if (!Open) return;
+        Open = false;
+        _shown = false;
+        await OpenChanged.InvokeAsync(false);
+        await OnClose.InvokeAsync();
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_shown) await Js.InvokeVoidAsync("hidePopup", _key);
+        _ref?.Dispose();
+    }
+}

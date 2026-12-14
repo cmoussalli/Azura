@@ -1,0 +1,14 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<div class="@Cls("az-nav-divider")" style="@Style" role="separator" @attributes="AdditionalAttributes"></div>
+@if (Title is not null && Menu?.Collapsed != true)
+{
+    <div class="az-nav-heading">@Title</div>
+}
+
+@code {
+    [CascadingParameter] private AzPortalMenuState? Menu { get; set; }
+
+    /// <summary>Optional group heading shown under the divider (e.g. "FAVORITES").</summary>
+    [Parameter] public string? Title { get; set; }
+}

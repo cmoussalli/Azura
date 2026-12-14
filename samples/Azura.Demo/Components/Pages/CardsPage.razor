@@ -1,0 +1,72 @@
+@page "/components/cards"
+<DemoPage Title="Cards and status" Subtitle="AzCard, AzGalleryCard, AzEmptyState, AzStatus, AzBadge, AzPill, AzPersona, AzTimeline" Icon="@AzIcons.Tag" Parent="All services">
+    <DemoSection Title="Cards and gallery" Description="Content cards (optionally clickable) and Marketplace-style gallery tiles with icon, title, publisher and a Create action. The Marketplace page shows a full gallery." Code="@Snip.Cards">
+        <div class="demo-grid3">
+            <AzCard Title="Backup" Subtitle="Not configured" Icon="@AzIcons.Save" Href="components/cards">Protect your data with scheduled backups.</AzCard>
+            <AzCard Title="Autoscale" Subtitle="2 rules" Icon="@AzIcons.Chart" Selected="true">
+                <ChildContent>Scale out when CPU is above 70%.</ChildContent>
+                <Footer><AzLink>Configure</AzLink><AzLink>View history</AzLink></Footer>
+            </AzCard>
+            <AzGalleryCard Title="Web app" Publisher="Azura" Category="Web" Description="Host web applications and APIs on a fully managed platform." Icon="@AzIcons.Globe" ShowFavorite="true" @bind-Favorite="_favorite" OnCreate="@(() => _created++)" />
+        </div>
+        <div class="demo-out">Create clicked @_created times · Favorite: @_favorite</div>
+    </DemoSection>
+
+    <DemoSection Title="Empty state" Description="A zero state with an illustration slot, a title, a description and calls to action.">
+        <div class="demo-grid2">
+            <AzEmptyState Title="No resources to display" Description="Try changing or clearing your filters, or create a new resource.">
+                <Actions>
+                    <AzButton Appearance="AzButtonAppearance.Primary" Icon="@AzIcons.Add">Create resource</AzButton>
+                    <AzLink Href="https://example.com" Target="_blank" External="true">Learn more</AzLink>
+                </Actions>
+            </AzEmptyState>
+            <AzEmptyState Icon="@AzIcons.Bell" Title="No alerts fired" Description="Alerts that fire in the last 24 hours appear here." Compact="true" />
+        </div>
+    </DemoSection>
+
+    <DemoSection Title="Status, badge, pill and persona" Code="@Snip.Status">
+        <div class="az-stack">
+            <div class="az-row" style="gap:24px">
+                <AzStatus Kind="AzStatusKind.Success" Text="Running" />
+                <AzStatus Kind="AzStatusKind.Neutral" Text="Stopped" />
+                <AzStatus Kind="AzStatusKind.Error" Text="Failed" />
+                <AzStatus Kind="AzStatusKind.Warning" Text="Degraded" />
+                <AzStatus Kind="AzStatusKind.InProgress" Text="Updating" />
+                <AzStatus Kind="AzStatusKind.Success" Text="Succeeded" ShowIcon="true" />
+                <AzStatus Kind="AzStatusKind.Error" Text="Failed" ShowIcon="true" />
+            </div>
+            <div class="az-row">
+                <AzBadge Text="3" />
+                <AzBadge Kind="AzStatusKind.Success" Text="Healthy" />
+                <AzBadge Kind="AzStatusKind.Warning" Text="Preview" />
+                <AzBadge Kind="AzStatusKind.Error" Text="12" />
+                <AzBadge Kind="AzStatusKind.Neutral" Text="Draft" />
+                <AzBadge Kind="AzStatusKind.Info" Text="New" Outline="true" />
+                <AzBadge Kind="AzStatusKind.Error" Text="Deprecated" Outline="true" />
+            </div>
+            <div class="az-row">
+                @foreach (var pill in _pills)
+                {
+                    <AzPill @key="pill" Text="@pill" OnRemove="() => _pills.Remove(pill)" />
+                }
+                <AzPill Text="read-only" Icon="@AzIcons.Lock" />
+            </div>
+            <div class="az-row" style="gap:24px">
+                <AzPersona Name="Avery Stone" Secondary="Owner" />
+                <AzPersona Name="Sam Rivera" Secondary="sam@acme.example" Size="36" />
+                <AzPersona Name="Jordan Lee" AvatarOnly="true" />
+                <AzPersona Name="Platform" AvatarOnly="true" Size="20" />
+            </div>
+        </div>
+    </DemoSection>
+
+    <DemoSection Title="Activity log / timeline" Description="A vertical timeline of operations with status, description, time and user.">
+        <AzTimeline Items="DemoData.Activity()" Style="max-width:640px" />
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private readonly List<string> _pills = ["env : prod", "owner : commerce", "cost-center : 1200"];
+    private bool _favorite;
+    private int _created;
+}

@@ -1,0 +1,27 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<div class="@Cls("az-context-menu")" style="@Style" @oncontextmenu="Show" @oncontextmenu:preventDefault="true" @attributes="AdditionalAttributes">@ChildContent</div>
+<AzPopup @bind-Open="_open" X="_x" Y="_y" AutoFocus="true">
+    <CascadingValue Value="_context" IsFixed="true">
+        <AzMenu AriaLabel="Context menu">@MenuContent</AzMenu>
+    </CascadingValue>
+</AzPopup>
+
+@code {
+    private bool _open;
+    private double _x, _y;
+    private AzMenuContext _context = default!;
+
+    /// <summary>The area that opens the menu on right-click.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Menu items.</summary>
+    [Parameter] public RenderFragment? MenuContent { get; set; }
+
+    protected override void OnInitialized() => _context = new AzMenuContext(() => { _open = false; return InvokeAsync(StateHasChanged); });
+
+    private void Show(MouseEventArgs e)
+    {
+        _x = e.ClientX; _y = e.ClientY;
+        _open = true;
+    }
+}

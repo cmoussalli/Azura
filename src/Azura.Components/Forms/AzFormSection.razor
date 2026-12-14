@@ -1,0 +1,24 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<section class="@Cls("az-form-section")" style="@Style" @attributes="AdditionalAttributes">
+    @if (Title is not null)
+    {
+        <h3 class="az-form-section__title">@Title</h3>
+    }
+    @if (Description is not null || DescriptionContent is not null)
+    {
+        <p class="az-form-section__desc">@Description@DescriptionContent</p>
+    }
+    <div class="az-form-section__body">@ChildContent</div>
+</section>
+
+@code {
+    /// <summary>Section heading.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Introductory text under the heading.</summary>
+    [Parameter] public string? Description { get; set; }
+    /// <summary>Rich introductory content.</summary>
+    [Parameter] public RenderFragment? DescriptionContent { get; set; }
+    /// <summary>The fields.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

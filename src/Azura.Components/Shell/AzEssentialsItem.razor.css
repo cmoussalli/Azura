@@ -1,0 +1,4 @@
+.az-ess-item { display: grid; grid-template-columns: minmax(120px, 190px) 12px minmax(0, 1fr); align-items: start; min-height: 22px; break-inside: avoid; line-height: 20px; }
+.az-ess-item__label { color: var(--az-fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.az-ess-item__sep { color: var(--az-fg-2); }
+.az-ess-item__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

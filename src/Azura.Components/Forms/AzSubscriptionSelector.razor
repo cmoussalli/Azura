@@ -1,0 +1,17 @@
+@namespace Azura.Components
+@inherits AzInputBase<string>
+<AzDropdown TValue="string" Id="@InputId" Value="@Value" ValueChanged="SetValueAsync" Items="_options" Searchable="@(_options.Count > 8)" Placeholder="@(Placeholder ?? "Select a subscription")"
+            Disabled="Disabled" ReadOnly="ReadOnly" Invalid="IsInvalid" AriaLabel="@(AriaLabel ?? "Subscription")" Class="@Class" Style="@Style" />
+
+@code {
+    private List<AzOption<string>> _options = [];
+
+    /// <summary>Subscription names to choose from.</summary>
+    [Parameter, EditorRequired] public IEnumerable<string> Subscriptions { get; set; } = [];
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        _options = AzOption.From(Subscriptions);
+    }
+}

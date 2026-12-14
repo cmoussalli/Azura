@@ -1,0 +1,14 @@
+.az-upload { position: relative; border: 1px dashed var(--az-border-input); border-radius: var(--az-radius); background: var(--az-bg-alt); }
+.az-upload:hover, .az-upload--over { border-color: var(--az-accent); background: var(--az-bg-selected); }
+.az-upload:focus-within { outline: 2px solid var(--az-focus); outline-offset: 1px; }
+.az-upload--disabled { opacity: .6; pointer-events: none; }
+.az-upload ::deep input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.az-upload__content { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 16px; text-align: center; color: var(--az-fg-2); pointer-events: none; }
+.az-upload__content ::deep .az-icon { color: var(--az-accent); }
+.az-upload__hint { font-size: var(--az-font-size-sm); }
+.az-upload__list { list-style: none; margin: 8px 0 0; padding: 0; }
+.az-upload__list li { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 4px; border-bottom: 1px solid var(--az-border); }
+.az-upload__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.az-upload__size { color: var(--az-fg-2); font-size: var(--az-font-size-sm); }
+.az-upload__remove { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--az-radius); background: transparent; color: var(--az-fg-2); cursor: pointer; }
+.az-upload__remove:hover { background: var(--az-bg-hover); color: var(--az-fg); }

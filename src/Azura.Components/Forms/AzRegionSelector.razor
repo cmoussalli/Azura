@@ -1,0 +1,22 @@
+@namespace Azura.Components
+@inherits AzInputBase<string>
+<AzDropdown TValue="string" Id="@InputId" Value="@Value" ValueChanged="SetValueAsync" Items="_options" Searchable="true" Placeholder="@(Placeholder ?? "Select a region")"
+            Disabled="Disabled" ReadOnly="ReadOnly" Invalid="IsInvalid" AriaLabel="@(AriaLabel ?? "Region")" Class="@Class" Style="@Style" />
+
+@code {
+    private List<AzOption<string>> _options = [];
+
+    /// <summary>Regions to choose from; the value is the region's <c>Name</c>.</summary>
+    [Parameter] public IEnumerable<AzRegion> Regions { get; set; } = AzRegion.Defaults;
+    /// <summary>Names of regions listed first under "Recommended".</summary>
+    [Parameter] public IEnumerable<string>? Recommended { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        var recommended = Recommended?.ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
+        _options = Regions.Where(r => recommended.Contains(r.Name)).Select(r => new AzOption<string>(r.Name, r.DisplayName) { Group = "Recommended" })
+            .Concat(Regions.Where(r => !recommended.Contains(r.Name)).OrderBy(r => r.Group, StringComparer.Ordinal).Select(r => new AzOption<string>(r.Name, r.DisplayName) { Group = r.Group }))
+            .ToList();
+    }
+}

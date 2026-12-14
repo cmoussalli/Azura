@@ -1,0 +1,83 @@
+@page "/components/validation"
+@inject IToastService Toasts
+<DemoPage Title="Validation" Subtitle="EditForm, DataAnnotations, AzValidationSummary" Icon="@AzIcons.Shield" Parent="All services">
+    <DemoSection Title="EditForm with DataAnnotations" Description="Azura inputs take part in EditForm validation: they turn red when their field is invalid, and AzFormField shows the field's message. AzValidationSummary lists all messages. Submit the empty form to see it." Code="@Snip.Validation">
+        <EditForm Model="_model" OnValidSubmit="Save" OnInvalidSubmit="@(() => _saved = false)" class="demo-form">
+            <DataAnnotationsValidator />
+            <AzValidationSummary />
+            @if (_saved)
+            {
+                <AzMessageBar Severity="AzSeverity.Success" Dismissible="true" OnDismiss="() => _saved = false">The alert rule was saved.</AzMessageBar>
+            }
+            <AzFormField Label="Alert rule name" Required="true">
+                <AzTextBox @bind-Value="_model.Name" />
+            </AzFormField>
+            <AzFormField Label="Notification email" Required="true">
+                <AzTextBox @bind-Value="_model.Email" Type="email" Placeholder="name@example.com" />
+            </AzFormField>
+            <AzFormField Label="Severity" Required="true">
+                <AzDropdown TValue="string" @bind-Value="_model.Severity" Items="Severities" Placeholder="Select a severity" />
+            </AzFormField>
+            <AzFormField Label="Threshold" Required="true" Description="Fire when CPU is above this percentage (1-100).">
+                <AzNumberBox TValue="int" @bind-Value="_model.Threshold" Suffix="%" Style="width:120px" />
+            </AzFormField>
+            <AzFormField Label="Start date" Required="true">
+                <AzDatePicker @bind-Value="_model.Start" />
+            </AzFormField>
+            <AzFormField Label="Resource group" Required="true">
+                <AzResourceGroupSelector @bind-Value="_model.ResourceGroup" ResourceGroups="DemoData.ResourceGroups" />
+            </AzFormField>
+            <AzFormField>
+                <AzCheckbox @bind-Value="_model.Accept" Label="I understand that alert rules are billed per evaluation" />
+            </AzFormField>
+            <div class="az-row">
+                <AzButton Type="submit" Appearance="AzButtonAppearance.Primary">Save</AzButton>
+                <AzButton OnClick="Reset">Reset</AzButton>
+            </div>
+        </EditForm>
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private static readonly List<AzOption<string>> Severities = AzOption.From("0 - Critical", "1 - Error", "2 - Warning", "3 - Informational");
+    private RuleModel _model = new();
+    private bool _saved;
+
+    private void Save()
+    {
+        _saved = true;
+        Toasts.Show("Alert rule saved", _model.Name, AzStatusKind.Success);
+    }
+
+    private void Reset()
+    {
+        _model = new RuleModel();
+        _saved = false;
+    }
+
+    private sealed class RuleModel
+    {
+        [Required(ErrorMessage = "Enter a name for the alert rule.")]
+        [StringLength(40, MinimumLength = 3, ErrorMessage = "The name must be 3-40 characters long.")]
+        public string? Name { get; set; }
+
+        [Required(ErrorMessage = "Enter a notification email address.")]
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        public string? Email { get; set; }
+
+        [Required(ErrorMessage = "Select a severity.")]
+        public string? Severity { get; set; }
+
+        [Range(1, 100, ErrorMessage = "The threshold must be between 1 and 100.")]
+        public int Threshold { get; set; }
+
+        [Required(ErrorMessage = "Choose a start date.")]
+        public DateOnly? Start { get; set; }
+
+        [Required(ErrorMessage = "Select a resource group.")]
+        public string? ResourceGroup { get; set; }
+
+        [Range(typeof(bool), "true", "true", ErrorMessage = "Confirm that you understand the billing.")]
+        public bool Accept { get; set; }
+    }
+}

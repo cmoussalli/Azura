@@ -1,0 +1,24 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<span class="@Cls("az-pill")" style="@Style" @attributes="AdditionalAttributes">
+    @if (Icon is not null)
+    {
+        <AzIcon Name="@Icon" Size="12" />
+    }
+    <span class="az-pill__text">@Text@ChildContent</span>
+    @if (OnRemove.HasDelegate)
+    {
+        <button type="button" class="az-pill__remove" aria-label="@($"Remove {Text}")" @onclick="OnRemove"><AzIcon Name="@AzIcons.Close" Size="10" /></button>
+    }
+</span>
+
+@code {
+    /// <summary>Pill text.</summary>
+    [Parameter] public string? Text { get; set; }
+    /// <summary>Icon name.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>When set, a remove button is shown.</summary>
+    [Parameter] public EventCallback OnRemove { get; set; }
+    /// <summary>Pill content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

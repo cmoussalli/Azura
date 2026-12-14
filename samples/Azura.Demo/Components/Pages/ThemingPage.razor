@@ -1,0 +1,60 @@
+@page "/components/theming"
+@implements IDisposable
+@inject IThemeService Theme
+<DemoPage Title="Theming" Subtitle="IThemeService, AzThemeSwitcher, design tokens" Icon="@AzIcons.Contrast" Parent="All services">
+    <DemoSection Title="Themes" Description="Light, Dark and High contrast, switchable at runtime. 'System' follows prefers-color-scheme. The choice is stored in the browser and applied before first paint by azura-theme-init.js. The switcher is also in Settings (gear icon)." Code="@Snip.Theme" Language="csharp">
+        <AzThemeSwitcher />
+        <div class="demo-out">Current: @Theme.Theme</div>
+        <div class="az-row" style="margin-top:16px">
+            <AzButton Appearance="AzButtonAppearance.Primary">Primary</AzButton>
+            <AzButton>Default</AzButton>
+            <AzStatus Kind="AzStatusKind.Success" Text="Running" />
+            <AzStatus Kind="AzStatusKind.Error" Text="Failed" />
+            <AzBadge Text="3" />
+            <AzLink Href="components/theming">Link</AzLink>
+            <AzTextBox Value="Text box" Style="width:160px" AriaLabel="Sample" />
+        </div>
+    </DemoSection>
+
+    <DemoSection Title="Getting started" Description="Reference the library, register the services and add the stylesheet. The JavaScript module is loaded on demand; no script tag is needed (the theme-init script is optional)." Code="@Snip.Setup" Language="razor" />
+
+    <DemoSection Title="Design tokens" Description="All colours, type and spacing are CSS custom properties on :root. Override them in your own stylesheet to re-brand the components; the values below reflect the current theme.">
+        @foreach (var group in Tokens.GroupBy(t => t.Group))
+        {
+            <h3 style="font-size:14px;margin:12px 0 6px">@group.Key</h3>
+            <div class="demo-grid3" style="gap:2px 16px">
+                @foreach (var token in group)
+                {
+                    <div class="demo-swatch"><i style="background:var(@token.Name)"></i><code class="demo-code">@token.Name</code></div>
+                }
+            </div>
+        }
+        <h3 style="font-size:14px;margin:16px 0 6px">Type, spacing and shape</h3>
+        <AzPropertyList LabelWidth="220px">
+            <AzProperty Label="--az-font" Value="Segoe UI font stack" />
+            <AzProperty Label="--az-font-size / --az-line-height" Value="13px / 18px (sm 12px, lg 16px, xl 20px, xxl 24px)" />
+            <AzProperty Label="--az-space-1 ... --az-space-8" Value="4px grid: 4, 8, 12, 16, 20, 24, 32" />
+            <AzProperty Label="--az-control-height" Value="24px (compact density)" />
+            <AzProperty Label="--az-radius" Value="2px" />
+            <AzProperty Label="--az-shadow-1 ... --az-shadow-4" Value="Elevation for cards, popups, panels and dialogs" />
+            <AzProperty Label="--az-topbar-height / --az-nav-width" Value="40px / 228px" />
+        </AzPropertyList>
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private sealed record Token(string Group, string Name);
+
+    private static readonly Token[] Tokens =
+    [
+        .. new[] { "--az-accent", "--az-primary-bg", "--az-primary-bg-hover", "--az-on-accent", "--az-link", "--az-focus" }.Select(n => new Token("Brand", n)),
+        .. new[] { "--az-bg", "--az-bg-alt", "--az-bg-subtle", "--az-bg-hover", "--az-bg-pressed", "--az-bg-selected", "--az-surface", "--az-topbar-bg" }.Select(n => new Token("Backgrounds", n)),
+        .. new[] { "--az-fg", "--az-fg-2", "--az-fg-3", "--az-fg-disabled", "--az-border", "--az-border-2", "--az-border-input" }.Select(n => new Token("Text and borders", n)),
+        .. new[] { "--az-success", "--az-success-bg", "--az-warning", "--az-warning-bg", "--az-error", "--az-error-bg", "--az-info", "--az-info-bg" }.Select(n => new Token("Status", n)),
+        .. Enumerable.Range(1, 8).Select(i => new Token("Chart palette", $"--az-chart-{i}"))
+    ];
+
+    protected override void OnInitialized() => Theme.Changed += Refresh;
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Theme.Changed -= Refresh;
+}

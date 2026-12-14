@@ -1,0 +1,43 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IDisposable
+@inject IThemeService Theme
+<div class="@Cls("az-theme-switcher")" style="@Style" role="radiogroup" aria-label="Theme" @attributes="AdditionalAttributes">
+    @foreach (var (theme, label, icon) in Options)
+    {
+        <button type="button" role="radio" aria-checked="@(Theme.Theme == theme ? "true" : "false")" class="az-theme-switcher__opt @(Theme.Theme == theme ? "az-theme-switcher__opt--on" : null)"
+                title="@label" @onclick="() => Theme.SetThemeAsync(theme)">
+            <AzIcon Name="@icon" />
+            @if (ShowLabels)
+            {
+                <span>@label</span>
+            }
+            else
+            {
+                <span class="az-sr-only">@label</span>
+            }
+        </button>
+    }
+</div>
+
+@code {
+    private static readonly (AzTheme, string, string)[] Options =
+    [
+        (AzTheme.System, "System", AzIcons.Monitor), (AzTheme.Light, "Light", AzIcons.Sun),
+        (AzTheme.Dark, "Dark", AzIcons.Moon), (AzTheme.HighContrast, "High contrast", AzIcons.Contrast)
+    ];
+
+    /// <summary>Shows the theme names next to the icons.</summary>
+    [Parameter] public bool ShowLabels { get; set; } = true;
+
+    protected override void OnInitialized() => Theme.Changed += Refresh;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Theme.InitializeAsync();
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Theme.Changed -= Refresh;
+}

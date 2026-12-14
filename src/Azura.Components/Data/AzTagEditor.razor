@@ -1,0 +1,105 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<div class="@Cls("az-tag-editor")" style="@Style" @attributes="AdditionalAttributes">
+    <div class="az-tag-editor__row az-tag-editor__row--head" aria-hidden="true">
+        <span>Name</span><span></span><span>Value</span><span></span>
+    </div>
+    @for (var i = 0; i < _rows.Count; i++)
+    {
+        var index = i;
+        var row = _rows[i];
+        var error = Error(index);
+        <div class="az-tag-editor__row" @key="row">
+            <AzComboBox Value="@row.Name" ValueChanged="v => Set(row, v ?? string.Empty, row.Value)" Items="NameSuggestions" Invalid="@(error is not null)" AriaLabel="@($"Tag {index + 1} name")" Disabled="Disabled" />
+            <span class="az-tag-editor__sep">:</span>
+            <AzComboBox Value="@row.Value" ValueChanged="v => Set(row, row.Name, v ?? string.Empty)" Items="ValueSuggestions" AriaLabel="@($"Tag {index + 1} value")" Disabled="Disabled" />
+            @if (index < _rows.Count - 1 && !Disabled)
+            {
+                <button type="button" class="az-tag-editor__remove" aria-label="@($"Remove tag {row.Name}")" title="Remove" @onclick="() => Remove(row)"><AzIcon Name="@AzIcons.Delete" /></button>
+            }
+            else
+            {
+                <span></span>
+            }
+            @if (error is not null)
+            {
+                <div class="az-tag-editor__error" role="alert">@error</div>
+            }
+        </div>
+    }
+    @if (Tags.Count >= MaxTags)
+    {
+        <div class="az-text-2">A resource can have at most @MaxTags tags.</div>
+    }
+</div>
+
+@code {
+    private const string Forbidden = "<>%&\\?/";
+    private List<AzTag> _rows = [];
+    private IList<AzTag>? _source;
+
+    /// <summary>The tags being edited.</summary>
+    [Parameter, EditorRequired] public IList<AzTag> Tags { get; set; } = [];
+    /// <summary>Raised when tags are added, changed or removed.</summary>
+    [Parameter] public EventCallback<IList<AzTag>> TagsChanged { get; set; }
+    /// <summary>Maximum number of tags.</summary>
+    [Parameter] public int MaxTags { get; set; } = 50;
+    /// <summary>Suggestions for tag names.</summary>
+    [Parameter] public IEnumerable<string> NameSuggestions { get; set; } = [];
+    /// <summary>Suggestions for tag values.</summary>
+    [Parameter] public IEnumerable<string> ValueSuggestions { get; set; } = [];
+    /// <summary>Disables editing.</summary>
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>Raised with the validity whenever the tags change.</summary>
+    [Parameter] public EventCallback<bool> OnValidityChanged { get; set; }
+
+    /// <summary>True when every row is valid.</summary>
+    public bool IsValid => Enumerable.Range(0, _rows.Count).All(i => Error(i) is null);
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_source, Tags) && _rows.Count > 0) return;
+        _source = Tags;
+        _rows = Tags.Select(t => new AzTag(t.Name, t.Value)).ToList();
+        EnsureBlank();
+    }
+
+    private void EnsureBlank()
+    {
+        if ((_rows.Count == 0 || _rows[^1].Name.Length > 0 || _rows[^1].Value.Length > 0) && _rows.Count < MaxTags + 1) _rows.Add(new AzTag());
+    }
+
+    private string? Error(int index)
+    {
+        var row = _rows[index];
+        if (row.Name.Length == 0) return row.Value.Length > 0 ? "A tag name is required." : null;
+        if (row.Name.Length > 512) return "The tag name can be at most 512 characters.";
+        if (row.Value.Length > 256) return "The tag value can be at most 256 characters.";
+        if (row.Name.Any(Forbidden.Contains)) return $"The tag name cannot contain these characters: {Forbidden}";
+        if (_rows.Take(index).Any(r => string.Equals(r.Name, row.Name, StringComparison.OrdinalIgnoreCase))) return "A tag with this name already exists.";
+        return null;
+    }
+
+    private Task Set(AzTag row, string name, string value)
+    {
+        row.Name = name.Trim();
+        row.Value = value;
+        EnsureBlank();
+        return Publish();
+    }
+
+    private Task Remove(AzTag row)
+    {
+        _rows.Remove(row);
+        EnsureBlank();
+        return Publish();
+    }
+
+    private async Task Publish()
+    {
+        var tags = _rows.Where(r => r.Name.Length > 0).Select(r => new AzTag(r.Name, r.Value)).ToList();
+        _source = Tags = tags;
+        await TagsChanged.InvokeAsync(tags);
+        await OnValidityChanged.InvokeAsync(IsValid);
+    }
+}

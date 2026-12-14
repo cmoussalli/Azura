@@ -1,0 +1,101 @@
+@namespace Azura.Components
+@inherits AzInputBase<string>
+<div class="@Cls("az-input-box", IsInvalid ? "az-input-box--invalid" : null, Disabled ? "az-input-box--disabled" : null, ReadOnly ? "az-input-box--readonly" : null)" style="@Style" @ref="_anchor">
+    <input id="@InputId" type="text" role="combobox" aria-autocomplete="list" aria-expanded="@(_open ? "true" : "false")" aria-controls="@_listId" aria-activedescendant="@(_active >= 0 ? $"{_listId}-{_active}" : null)"
+           value="@Value" placeholder="@Placeholder" disabled="@Disabled" readonly="@ReadOnly" autocomplete="off" aria-label="@AriaLabel" aria-invalid="@(IsInvalid ? "true" : null)"
+           @oninput="OnInput" @onkeydown="OnKey" @attributes="AdditionalAttributes" />
+    @if (_loading)
+    {
+        <span class="az-input-box__affix"><AzSpinner Size="12" /></span>
+    }
+    <button type="button" class="az-input-box__btn" tabindex="-1" aria-label="Show options" disabled="@(Disabled || ReadOnly)" @onclick="ShowAll"><AzIcon Name="@AzIcons.ChevronDown" Size="12" /></button>
+</div>
+<AzPopup Open="@(_open && _matches.Count > 0)" OpenChanged="v => _open = v" Anchor="_anchor" MatchWidth="true">
+    <div class="az-options" role="listbox" id="@_listId" style="max-height:280px;overflow:auto">
+        @for (var i = 0; i < _matches.Count; i++)
+        {
+            var index = i;
+            var item = _matches[i];
+            <button type="button" class="az-option @(index == _active ? "az-option--active" : null)" role="option" id="@($"{_listId}-{index}")" tabindex="-1"
+                    aria-selected="@(item == Value ? "true" : "false")" @onclick="() => Pick(item)"><span class="az-option__text">@item</span></button>
+        }
+    </div>
+</AzPopup>
+
+@code {
+    private readonly string _listId = NewId("az-cb");
+    private ElementReference _anchor;
+    private bool _open, _loading;
+    private int _active = -1;
+    private List<string> _matches = [];
+    private int _version;
+
+    /// <summary>Suggestions to filter as the user types.</summary>
+    [Parameter] public IEnumerable<string> Items { get; set; } = [];
+    /// <summary>Asynchronous suggestion source; used instead of <see cref="Items"/> when set.</summary>
+    [Parameter] public Func<string, Task<IEnumerable<string>>>? SearchFunc { get; set; }
+    /// <summary>Allows values that are not in the list. When false, free text is reset on blur/Enter.</summary>
+    [Parameter] public bool AllowCustom { get; set; } = true;
+    /// <summary>Maximum number of suggestions shown.</summary>
+    [Parameter] public int MaxSuggestions { get; set; } = 50;
+
+    private async Task LoadMatches(string text, bool all)
+    {
+        var version = ++_version;
+        IEnumerable<string> source;
+        if (SearchFunc is not null)
+        {
+            _loading = true;
+            StateHasChanged();
+            source = await SearchFunc(all ? "" : text);
+            if (version != _version) return;
+            _loading = false;
+        }
+        else
+        {
+            source = all || text.Length == 0 ? Items : Items.Where(i => i.Contains(text, StringComparison.OrdinalIgnoreCase));
+        }
+        _matches = source.Take(MaxSuggestions).ToList();
+        _active = -1;
+    }
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        var text = (string?)e.Value ?? "";
+        if (AllowCustom) await SetValueAsync(text);
+        await LoadMatches(text, false);
+        _open = true;
+    }
+
+    private async Task ShowAll()
+    {
+        if (_open) { _open = false; return; }
+        await LoadMatches("", true);
+        _open = true;
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowDown":
+                if (!_open) await ShowAll();
+                else if (_matches.Count > 0) _active = (_active + 1) % _matches.Count;
+                break;
+            case "ArrowUp":
+                if (_open && _matches.Count > 0) _active = (_active - 1 + _matches.Count) % _matches.Count;
+                break;
+            case "Enter":
+                if (_open && _active >= 0 && _active < _matches.Count) await Pick(_matches[_active]);
+                else _open = false;
+                break;
+        }
+    }
+
+    private async Task Pick(string item)
+    {
+        _open = false;
+        _active = -1;
+        await SetValueAsync(item);
+    }
+}

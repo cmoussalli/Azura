@@ -1,0 +1,5 @@
+.az-rmenu-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 12px; border: 0; background: transparent; color: var(--az-fg); font-size: var(--az-font-size); text-align: left; text-decoration: none; cursor: pointer; outline-offset: -2px; }
+.az-rmenu-item:hover { background: var(--az-bg-hover); }
+.az-rmenu-item--selected, .az-rmenu-item--selected:hover { background: var(--az-bg-selected); font-weight: 600; }
+.az-rmenu-item__icon { display: inline-flex; width: 16px; justify-content: center; flex: none; color: var(--az-accent); }
+.az-rmenu-item__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

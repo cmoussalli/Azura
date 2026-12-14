@@ -1,0 +1,13 @@
+.az-msg { display: flex; align-items: flex-start; gap: 8px; min-height: 32px; padding: 7px 8px 7px 12px; border-radius: var(--az-radius); background: var(--az-info-bg); color: var(--az-fg); border: 1px solid transparent; }
+.az-msg__icon { flex: none; display: inline-flex; padding-top: 1px; color: var(--az-info); }
+.az-msg--success { background: var(--az-success-bg); }
+.az-msg--success .az-msg__icon { color: var(--az-success); }
+.az-msg--warning { background: var(--az-warning-bg); }
+.az-msg--warning .az-msg__icon { color: var(--az-warning); }
+.az-msg--error { background: var(--az-error-bg); }
+.az-msg--error .az-msg__icon { color: var(--az-error); }
+.az-msg__body { flex: 1; min-width: 0; }
+.az-msg__actions { display: inline-flex; gap: 12px; margin-left: 12px; }
+.az-msg__close { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--az-radius); background: transparent; color: var(--az-fg-2); cursor: pointer; }
+.az-msg__close:hover { background: var(--az-bg-pressed); color: var(--az-fg); }
+:root[data-az-theme="contrast"] .az-msg { border-color: var(--az-border); }

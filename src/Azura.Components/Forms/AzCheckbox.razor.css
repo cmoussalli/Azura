@@ -1,0 +1,11 @@
+.az-check { display: inline-flex; align-items: center; gap: 8px; min-height: var(--az-control-height); position: relative; cursor: pointer; }
+.az-check--disabled { color: var(--az-fg-disabled); cursor: default; }
+.az-check__input { position: absolute; opacity: 0; width: 16px; height: 16px; margin: 0; cursor: inherit; }
+.az-check__box { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; border: 1px solid var(--az-border-input); border-radius: var(--az-radius); background: var(--az-bg); color: transparent; }
+.az-check:hover .az-check__box { border-color: var(--az-fg); }
+.az-check__input:checked + .az-check__box { background: var(--az-primary-bg); border-color: var(--az-primary-bg); color: var(--az-on-accent); }
+.az-check__box--mixed { position: relative; border-color: var(--az-primary-bg); }
+.az-check__box--mixed::after { content: ""; position: absolute; inset: 3px; background: var(--az-primary-bg); border-radius: 1px; }
+.az-check__input:focus-visible + .az-check__box { outline: 2px solid var(--az-focus); outline-offset: 1px; }
+.az-check__input:disabled + .az-check__box { border-color: var(--az-fg-disabled); background: var(--az-bg-disabled); }
+.az-check__input:disabled:checked + .az-check__box { background: var(--az-fg-disabled); color: var(--az-bg); }

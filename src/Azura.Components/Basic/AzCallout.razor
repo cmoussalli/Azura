@@ -1,0 +1,47 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<span class="az-callout-anchor" style="display:inline-flex" @ref="_anchor" @onclick="Toggle">@Trigger</span>
+<AzPopup Open="Open" OpenChanged="Set" Anchor="_anchor" Placement="Placement" Offset="6" Role="dialog" AriaLabel="@Title" AutoFocus="AutoFocus">
+    <div class="@Cls("az-callout")" style="@Style" @attributes="AdditionalAttributes">
+        @if (Title is not null)
+        {
+            <div class="az-callout__title">@Title</div>
+        }
+        <div class="az-callout__body">@ChildContent</div>
+        @if (Footer is not null)
+        {
+            <div class="az-callout__footer">@Footer</div>
+        }
+    </div>
+</AzPopup>
+
+@code {
+    private ElementReference _anchor;
+
+    /// <summary>Whether the callout is open.</summary>
+    [Parameter] public bool Open { get; set; }
+    /// <summary>Raised when the open state changes.</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    /// <summary>The element the callout is anchored to; clicking it toggles the callout.</summary>
+    [Parameter] public RenderFragment? Trigger { get; set; }
+    /// <summary>Callout title.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Preferred placement (flips at the viewport edge).</summary>
+    [Parameter] public AzPlacement Placement { get; set; } = AzPlacement.BottomStart;
+    /// <summary>Moves focus into the callout when it opens.</summary>
+    [Parameter] public bool AutoFocus { get; set; }
+    /// <summary>Opens/closes when the trigger is clicked.</summary>
+    [Parameter] public bool ToggleOnClick { get; set; } = true;
+    /// <summary>Callout content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Footer content (buttons, links).</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    private Task Toggle() => ToggleOnClick ? Set(!Open) : Task.CompletedTask;
+
+    private async Task Set(bool open)
+    {
+        Open = open;
+        await OpenChanged.InvokeAsync(open);
+    }
+}

@@ -1,0 +1,23 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<button type="button" class="@Cls("az-tbb", Active ? "az-tbb--active" : null)" style="@Style" title="@Label" aria-label="@(Badge > 0 ? $"{Label} ({Badge})" : Label)" aria-pressed="@(Active ? "true" : null)"
+        @onclick="OnClick" @attributes="AdditionalAttributes">
+    <AzIcon Name="@Icon" Size="18" />
+    @if (Badge > 0)
+    {
+        <span class="az-tbb__badge" aria-hidden="true">@(Badge > 99 ? "99+" : Badge.ToString())</span>
+    }
+</button>
+
+@code {
+    /// <summary>Icon name.</summary>
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    /// <summary>Accessible label and tooltip.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    /// <summary>Count shown in a badge (hidden when 0).</summary>
+    [Parameter] public int Badge { get; set; }
+    /// <summary>Highlights the button while its panel is open.</summary>
+    [Parameter] public bool Active { get; set; }
+    /// <summary>Raised when the button is clicked.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+}

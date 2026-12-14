@@ -1,0 +1,42 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<header class="@Cls("az-topbar")" style="@Style" role="banner" @attributes="AdditionalAttributes">
+    @if (ShowMenuButton)
+    {
+        <button type="button" class="az-topbar__menu" aria-label="Show portal menu" title="Show portal menu" aria-expanded="@(MenuOpen ? "true" : "false")" @onclick="OnMenuClick"><AzIcon Name="@AzIcons.Menu" Size="18" /></button>
+    }
+    <a class="az-topbar__brand" href="@BrandHref">
+        @if (BrandContent is not null)
+        {
+            @BrandContent
+        }
+        else
+        {
+            @Brand
+        }
+    </a>
+    <div class="az-topbar__center">@ChildContent</div>
+    <div class="az-topbar__actions">@Actions</div>
+    @Account
+</header>
+
+@code {
+    /// <summary>Product name shown at the left.</summary>
+    [Parameter] public string? Brand { get; set; }
+    /// <summary>Custom brand content (logo + name).</summary>
+    [Parameter] public RenderFragment? BrandContent { get; set; }
+    /// <summary>Address the brand links to.</summary>
+    [Parameter] public string BrandHref { get; set; } = "";
+    /// <summary>Shows the hamburger button.</summary>
+    [Parameter] public bool ShowMenuButton { get; set; } = true;
+    /// <summary>Whether the portal menu is currently open (for aria-expanded).</summary>
+    [Parameter] public bool MenuOpen { get; set; }
+    /// <summary>Raised when the hamburger button is clicked.</summary>
+    [Parameter] public EventCallback OnMenuClick { get; set; }
+    /// <summary>Centre content, usually an <c>AzGlobalSearch</c>.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Icon buttons at the right (<c>AzTopBarButton</c>).</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+    /// <summary>The account menu at the far right (<c>AzAccountMenu</c>).</summary>
+    [Parameter] public RenderFragment? Account { get; set; }
+}

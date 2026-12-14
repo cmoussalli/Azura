@@ -1,0 +1,35 @@
+@namespace Azura.Components
+@inherits AzInputBase<double>
+<div class="@Cls("az-slider")" style="@Style">
+    <input type="range" id="@InputId" min="@Min.Px()" max="@Max.Px()" step="@Step.Px()" value="@Value.Px()" disabled="@(Disabled || ReadOnly)" aria-label="@AriaLabel"
+           style="--pct:@(Percent.Px())%" @oninput="OnInput" @attributes="AdditionalAttributes" />
+    @if (ShowValueBox)
+    {
+        <AzNumberBox TValue="double" Value="Value" ValueChanged="v => SetValueAsync(Math.Clamp(v, Min, Max))" Min="(decimal)Min" Max="(decimal)Max" Step="(decimal)Step" Disabled="Disabled" ReadOnly="ReadOnly"
+                     Suffix="@Unit" AriaLabel="@($"{AriaLabel ?? "Slider"} value")" Style="width:96px;flex:none" />
+    }
+    else if (ShowValue)
+    {
+        <span class="az-slider__value">@Value.Px()@Unit</span>
+    }
+</div>
+
+@code {
+    /// <summary>Smallest value.</summary>
+    [Parameter] public double Min { get; set; }
+    /// <summary>Largest value.</summary>
+    [Parameter] public double Max { get; set; } = 100;
+    /// <summary>Step between values.</summary>
+    [Parameter] public double Step { get; set; } = 1;
+    /// <summary>Shows an editable number box next to the slider.</summary>
+    [Parameter] public bool ShowValueBox { get; set; }
+    /// <summary>Shows the value as text next to the slider.</summary>
+    [Parameter] public bool ShowValue { get; set; } = true;
+    /// <summary>Unit shown after the value.</summary>
+    [Parameter] public string? Unit { get; set; }
+
+    private double Percent => Max <= Min ? 0 : Math.Clamp((Value - Min) / (Max - Min), 0, 1) * 100;
+
+    private Task OnInput(ChangeEventArgs e)
+        => double.TryParse((string?)e.Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? SetValueAsync(v) : Task.CompletedTask;
+}

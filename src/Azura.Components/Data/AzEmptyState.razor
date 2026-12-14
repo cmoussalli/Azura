@@ -1,0 +1,55 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<div class="@Cls("az-empty", Compact ? "az-empty--compact" : null)" style="@Style" @attributes="AdditionalAttributes">
+    <div class="az-empty__art" aria-hidden="true">
+        @if (Illustration is not null)
+        {
+            @Illustration
+        }
+        else if (Icon is not null)
+        {
+            <AzIcon Name="@Icon" Size="@(Compact ? 32 : 56)" StrokeWidth="1.1" />
+        }
+        else
+        {
+            <svg width="@(Compact ? 64 : 120)" height="@(Compact ? 48 : 90)" viewBox="0 0 120 90" fill="none">
+                <rect x="14" y="20" width="92" height="58" rx="3" fill="var(--az-bg-subtle)" stroke="var(--az-border-2)" />
+                <rect x="14" y="20" width="92" height="12" rx="3" fill="var(--az-border-2)" />
+                <rect x="24" y="42" width="40" height="5" rx="2" fill="var(--az-border-2)" />
+                <rect x="24" y="53" width="64" height="5" rx="2" fill="var(--az-border)" />
+                <rect x="24" y="64" width="52" height="5" rx="2" fill="var(--az-border)" />
+                <circle cx="92" cy="26" r="16" fill="var(--az-bg)" stroke="var(--az-accent)" stroke-width="3" />
+                <path d="M103 38l10 10" stroke="var(--az-accent)" stroke-width="4" stroke-linecap="round" />
+            </svg>
+        }
+    </div>
+    @if (Title is not null)
+    {
+        <h3 class="az-empty__title">@Title</h3>
+    }
+    @if (Description is not null || ChildContent is not null)
+    {
+        <div class="az-empty__desc">@Description@ChildContent</div>
+    }
+    @if (Actions is not null)
+    {
+        <div class="az-empty__actions">@Actions</div>
+    }
+</div>
+
+@code {
+    /// <summary>Headline, e.g. "No resources to display".</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Explanation text.</summary>
+    [Parameter] public string? Description { get; set; }
+    /// <summary>Icon name used instead of the default illustration.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>Smaller layout for tiles and grids.</summary>
+    [Parameter] public bool Compact { get; set; }
+    /// <summary>Custom illustration (image or SVG).</summary>
+    [Parameter] public RenderFragment? Illustration { get; set; }
+    /// <summary>Rich explanation content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Call-to-action buttons and links.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

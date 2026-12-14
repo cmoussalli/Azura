@@ -1,0 +1,70 @@
+@page "/components/charts"
+<DemoPage Title="Charts" Subtitle="AzLineChart, AzBarChart, AzDonutChart, AzSparkline, AzMetricsChart, AzMetricTile" Icon="@AzIcons.Chart" Parent="All services">
+    <DemoSection Title="Metrics chart" Description="A line or area chart with a time range picker (relative presets or a custom range) and a legend that shows an aggregate per series. Click a legend entry to hide a series; hover a point for its value." Code="@Snip.Charts"
+                 Params="Series|IReadOnlyList&lt;AzChartSeries&gt;|The series (name + points).
+                         Range|AzDateRange|Selected time range; supports two-way binding. Reload the data when it changes.
+                         Area|bool|Fills the area under the lines.
+                         Unit|string|Unit appended to values.
+                         Aggregation|string|Legend value: avg, sum, min, max or last.">
+        <div class="az-row" style="margin-bottom:8px">
+            <AzCheckbox @bind-Value="_area" Label="Area" />
+            <AzCheckbox @bind-Value="_loading" Label="Loading" />
+        </div>
+        <AzMetricsChart Title="CPU (average)" Series="_cpu" @bind-Range="_range" @bind-Range:after="Load" Unit="%" Area="_area" Loading="_loading" />
+    </DemoSection>
+
+    <DemoSection Title="Bar chart" Description="Vertical bars in SVG, or horizontal bars for long labels.">
+        <div class="demo-grid2">
+            <AzBarChart Items="_byLocation" AriaLabel="Resources by location" />
+            <AzBarChart Items="_byType" Horizontal="true" ColorPerItem="true" AriaLabel="Resources by type" />
+        </div>
+    </DemoSection>
+
+    <DemoSection Title="Donut chart" Description="Segments with a centre total and a legend showing value and share.">
+        <div class="demo-grid2">
+            <AzDonutChart Items="_byStatus" CenterLabel="resources" AriaLabel="Resources by status" />
+            <AzDonutChart Items="_cost" CenterText="$3.4K" CenterLabel="this month" Size="140" Thickness="7" AriaLabel="Cost by service" />
+        </div>
+    </DemoSection>
+
+    <DemoSection Title="Sparkline and metric tile" Description="Compact trend lines and KPI cards for dashboards." Code="@Snip.MetricTile">
+        <div class="demo-grid3">
+            <AzCard><AzMetricTile Label="Requests" Icon="@AzIcons.Pulse" Value="1.2M" Trend="8.4" TrendLabel="vs. last week" Sparkline="Spark(1)" /></AzCard>
+            <AzCard><AzMetricTile Label="Failed requests" Value="312" Trend="18" TrendUpIsGood="false" Sparkline="Spark(2)" Footer="0.03% of all requests" /></AzCard>
+            <AzCard><AzMetricTile Label="Response time" Value="184" Unit="ms" Trend="-6.1" TrendUpIsGood="false" Sparkline="Spark(3)" /></AzCard>
+            <AzCard><AzMetricTile Label="Data out" Value="48.2" Unit="GB" Trend="0" /></AzCard>
+        </div>
+        <div class="az-row" style="margin-top:16px;gap:24px">
+            <span>Inline sparklines:</span>
+            <AzSparkline Values="Spark(4)" />
+            <AzSparkline Values="Spark(5)" Color="var(--az-chart-2)" Area="false" />
+            <AzSparkline Values="Spark(6)" Color="var(--az-success)" Width="160px" />
+        </div>
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private AzDateRange _range = AzDateRange.Last(TimeSpan.FromHours(24), "Last 24 hours");
+    private List<AzChartSeries> _cpu = [];
+    private bool _area, _loading;
+    private readonly List<AzChartItem> _byLocation = DemoData.Resources.GroupBy(r => r.Location).Select(g => new AzChartItem(g.Key, g.Count())).ToList();
+    private readonly List<AzChartItem> _byType = DemoData.Resources.GroupBy(r => r.Type).OrderByDescending(g => g.Count()).Select(g => new AzChartItem(g.Key, g.Count())).ToList();
+    private readonly List<AzChartItem> _byStatus = DemoData.Resources.GroupBy(r => r.Status).OrderByDescending(g => g.Count()).Select(g => new AzChartItem(g.Key, g.Count())
+    {
+        Color = g.Key switch { "Running" => "var(--az-success)", "Failed" => "var(--az-error)", "Degraded" => "var(--az-warning)", "Updating" => "var(--az-info)", _ => "var(--az-neutral)" }
+    }).ToList();
+    private readonly List<AzChartItem> _cost = [new("Compute", 1640), new("Storage", 720), new("Databases", 610), new("Networking", 330), new("Other", 182)];
+
+    protected override void OnInitialized() => Load();
+
+    private void Load() => _cpu =
+    [
+        DemoData.Series("vm-orders-prod", _range, 3, 46, 30), DemoData.Series("vm-search-prod", _range, 7, 28, 22), DemoData.Series("vm-portal-test", _range, 12, 12, 10)
+    ];
+
+    private static List<double> Spark(int seed)
+    {
+        var random = new Random(seed);
+        return Enumerable.Range(0, 24).Select(i => 50 + Math.Sin(i / 3.0 + seed) * 20 + random.NextDouble() * 14).ToList();
+    }
+}

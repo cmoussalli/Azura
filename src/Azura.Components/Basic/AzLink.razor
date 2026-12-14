@@ -1,0 +1,28 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@if (Href is not null)
+{
+    <a class="@Cls("az-link")" style="@Style" href="@Href" target="@Target" rel="@(Target == "_blank" ? "noopener" : null)" aria-disabled="@(Disabled ? "true" : null)" @onclick="OnClick" @attributes="AdditionalAttributes">@ChildContent@Text@if (External)
+        {<AzIcon Name="@AzIcons.Open" Size="12" />}</a>
+}
+else
+{
+    <button type="button" class="@Cls("az-link")" style="@Style" disabled="@Disabled" @onclick="OnClick" @attributes="AdditionalAttributes">@ChildContent@Text</button>
+}
+
+@code {
+    /// <summary>Link address. Without it the link renders as a button that raises <see cref="OnClick"/>.</summary>
+    [Parameter] public string? Href { get; set; }
+    /// <summary>Link text (alternative to child content).</summary>
+    [Parameter] public string? Text { get; set; }
+    /// <summary>Link target.</summary>
+    [Parameter] public string? Target { get; set; }
+    /// <summary>Shows the "opens externally" icon.</summary>
+    [Parameter] public bool External { get; set; }
+    /// <summary>Disables the link.</summary>
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>Raised when the link is clicked.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    /// <summary>Link content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

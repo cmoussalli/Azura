@@ -1,0 +1,12 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<ul class="@Cls("az-menu")" style="@Style" role="menu" aria-label="@AriaLabel" data-az-nav="vertical" @attributes="AdditionalAttributes">
+    @ChildContent
+</ul>
+
+@code {
+    /// <summary>Accessible label.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+    /// <summary>Menu items (<c>AzMenuItem</c>, <c>AzMenuDivider</c>, <c>AzMenuHeader</c>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,60 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<div class="@Cls("az-metric")" style="@Style" @attributes="AdditionalAttributes">
+    <div class="az-metric__label">
+        @if (Icon is not null)
+        {
+            <AzIcon Name="@Icon" Color="var(--az-accent)" />
+        }
+        <span>@Label</span>
+    </div>
+    <div class="az-metric__row">
+        <span class="az-metric__value">@Value</span>
+        @if (Unit is not null)
+        {
+            <span class="az-metric__unit">@Unit</span>
+        }
+        @if (Trend is { } trend)
+        {
+            var good = trend == 0 ? (bool?)null : (trend > 0) == TrendUpIsGood;
+            <span class="az-metric__trend @(good == true ? "az-metric__trend--good" : good == false ? "az-metric__trend--bad" : null)" title="@TrendLabel">
+                @if (trend != 0)
+                {
+                    <AzIcon Name="@(trend > 0 ? AzIcons.ArrowUp : AzIcons.ArrowDown)" Size="12" />
+                }
+                <span>@Math.Abs(trend).ToString("0.#")%</span>
+            </span>
+        }
+    </div>
+    @if (Sparkline is not null)
+    {
+        <AzSparkline Values="Sparkline" Width="100%" Height="32px" AriaLabel="@($"{Label} trend")" />
+    }
+    @if (Footer is not null || ChildContent is not null)
+    {
+        <div class="az-metric__footer">@Footer@ChildContent</div>
+    }
+</div>
+
+@code {
+    /// <summary>What is measured.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    /// <summary>The formatted value.</summary>
+    [Parameter] public string? Value { get; set; }
+    /// <summary>Unit shown after the value.</summary>
+    [Parameter] public string? Unit { get; set; }
+    /// <summary>Icon name.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>Change in percent compared with the previous period.</summary>
+    [Parameter] public double? Trend { get; set; }
+    /// <summary>Whether an increase is good (green) or bad (red).</summary>
+    [Parameter] public bool TrendUpIsGood { get; set; } = true;
+    /// <summary>Tooltip of the trend, e.g. "vs. last week".</summary>
+    [Parameter] public string? TrendLabel { get; set; }
+    /// <summary>Values for a small trend line.</summary>
+    [Parameter] public IEnumerable<double>? Sparkline { get; set; }
+    /// <summary>Footer text.</summary>
+    [Parameter] public string? Footer { get; set; }
+    /// <summary>Footer content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,11 @@
+.az-tabs { min-width: 0; }
+.az-tabs__list { position: relative; display: flex; align-items: stretch; gap: 0; min-width: 0; overflow: hidden; border-bottom: 1px solid var(--az-border); white-space: nowrap; }
+.az-tabs__tab { position: relative; display: inline-flex; align-items: center; gap: 6px; flex: none; height: 36px; padding: 0 12px; border: 0; background: transparent; color: var(--az-fg); font-size: var(--az-font-size); cursor: pointer; outline-offset: -2px; }
+.az-tabs__tab:hover { background: var(--az-bg-hover); }
+.az-tabs__tab--active { font-weight: 600; }
+.az-tabs__tab--active::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; background: var(--az-accent); }
+.az-tabs__tab:disabled { color: var(--az-fg-disabled); pointer-events: none; }
+.az-tabs__count { color: var(--az-fg-2); font-weight: 400; }
+.az-tabs__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--az-error); }
+.az-tabs__more { display: inline-flex; flex: none; }
+.az-tabs__panel { padding-top: 16px; }

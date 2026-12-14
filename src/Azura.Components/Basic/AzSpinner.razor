@@ -1,0 +1,22 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<span class="@Cls("az-spinner", LabelBelow ? "az-spinner--stacked" : null)" style="@Style" role="status" aria-live="polite" @attributes="AdditionalAttributes">
+    <span class="az-spinner__ring" style="width:@(Size)px;height:@(Size)px"></span>
+    @if (Label is not null)
+    {
+        <span class="az-spinner__label">@Label</span>
+    }
+    else
+    {
+        <span class="az-sr-only">Loading</span>
+    }
+</span>
+
+@code {
+    /// <summary>Diameter in pixels.</summary>
+    [Parameter] public int Size { get; set; } = 20;
+    /// <summary>Text shown next to the spinner.</summary>
+    [Parameter] public string? Label { get; set; }
+    /// <summary>Places the label below the spinner.</summary>
+    [Parameter] public bool LabelBelow { get; set; }
+}

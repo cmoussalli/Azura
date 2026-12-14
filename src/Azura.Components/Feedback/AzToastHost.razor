@@ -1,0 +1,43 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IDisposable
+@inject IToastService Toasts
+<div class="@Cls("az-toasts")" style="@Style" role="region" aria-label="Notifications" aria-live="polite" @attributes="AdditionalAttributes">
+    @foreach (var toast in Toasts.Toasts)
+    {
+        var t = toast;
+        <div class="az-toast az-toast--@t.Status.Css()" @key="t.Id" role="status">
+            <span class="az-toast__icon">
+                @if (t.Status == AzStatusKind.InProgress)
+                {
+                    <AzSpinner Size="16" />
+                }
+                else
+                {
+                    <AzIcon Name="@Icon(t.Status)" />
+                }
+            </span>
+            <div class="az-toast__body">
+                <div class="az-toast__title">@t.Title</div>
+                @if (t.Message is not null)
+                {
+                    <div class="az-toast__msg">@t.Message</div>
+                }
+            </div>
+            <button type="button" class="az-toast__close" aria-label="Dismiss notification" @onclick="() => Toasts.Dismiss(t)"><AzIcon Name="@AzIcons.Close" Size="12" /></button>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() => Toasts.Changed += Refresh;
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    internal static string Icon(AzStatusKind status) => status switch
+    {
+        AzStatusKind.Success => AzIcons.Success, AzStatusKind.Warning => AzIcons.Warning, AzStatusKind.Error => AzIcons.Error, _ => AzIcons.Info
+    };
+
+    public void Dispose() => Toasts.Changed -= Refresh;
+}

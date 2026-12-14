@@ -1,0 +1,9 @@
+.az-json { border: 1px solid var(--az-border-2); border-radius: var(--az-radius); background: var(--az-bg-alt); min-width: 0; }
+.az-json__bar { display: flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 4px 0 12px; border-bottom: 1px solid var(--az-border); }
+.az-json__title { flex: 1; font-size: var(--az-font-size-sm); font-weight: 600; color: var(--az-fg-2); }
+.az-json__btn { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; border: 0; border-radius: var(--az-radius); background: transparent; color: var(--az-fg-2); font-size: var(--az-font-size-sm); cursor: pointer; }
+.az-json__btn:hover { background: var(--az-bg-hover); color: var(--az-fg); }
+.az-json__body { padding: 8px; overflow: auto; font-family: var(--az-font-mono); font-size: 12px; line-height: 18px; }
+.az-json__line { display: flex; align-items: flex-start; white-space: pre; }
+.az-json__toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 18px; padding: 0; border: 0; background: transparent; color: var(--az-fg-2); cursor: pointer; }
+.az-json__more { margin: 0 4px; padding: 0 6px; border: 0; border-radius: 8px; background: var(--az-bg-pressed); color: var(--az-fg-2); font: inherit; font-size: 11px; cursor: pointer; }

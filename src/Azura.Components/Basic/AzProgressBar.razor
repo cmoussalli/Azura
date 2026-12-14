@@ -1,0 +1,35 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<div class="@Cls("az-progress")" style="@Style" @attributes="AdditionalAttributes">
+    @if (Label is not null)
+    {
+        <div class="az-progress__label">@Label</div>
+    }
+    <div class="az-progress__track" role="progressbar" aria-label="@(Label ?? "Progress")" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@(Value is null ? null : ((int)(Clamp * 100)).ToString())">
+        @if (Value is null)
+        {
+            <div class="az-progress__bar az-progress__bar--indeterminate"></div>
+        }
+        else
+        {
+            <div class="az-progress__bar az-progress__bar--@Severity.Css()" style="width:@((Clamp * 100).Px())%"></div>
+        }
+    </div>
+    @if (Description is not null)
+    {
+        <div class="az-progress__desc">@Description</div>
+    }
+</div>
+
+@code {
+    /// <summary>Progress from 0 to 1. Null shows an indeterminate bar.</summary>
+    [Parameter] public double? Value { get; set; }
+    /// <summary>Label above the bar.</summary>
+    [Parameter] public string? Label { get; set; }
+    /// <summary>Text below the bar.</summary>
+    [Parameter] public string? Description { get; set; }
+    /// <summary>Bar colour.</summary>
+    [Parameter] public AzSeverity Severity { get; set; } = AzSeverity.Info;
+
+    private double Clamp => Math.Clamp(Value ?? 0, 0, 1);
+}

@@ -1,0 +1,155 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IAsyncDisposable
+@inject AzuraJs Js
+<CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+<AzDefer>
+    <div @ref="_el" class="@Cls("az-cmdbar")" style="@Style" role="toolbar" aria-label="@AriaLabel" data-az-nav="horizontal" @attributes="AdditionalAttributes">
+        @{ var near = _items.Where(i => !i.Far).ToList(); }
+        @for (var i = 0; i < near.Count; i++)
+        {
+            @RenderItem(near[i], i >= _visible)
+        }
+        @if (_visible < near.Count)
+        {
+            <span class="az-cmdbar__item" data-az-ov-more @ref="_moreEl">
+                <button type="button" class="az-cmdbar__btn" aria-label="More commands" title="More commands" aria-haspopup="menu" aria-expanded="@(_moreOpen ? "true" : "false")" data-az-nav-item @onclick="() => _moreOpen = !_moreOpen">
+                    <AzIcon Name="@AzIcons.More" />
+                </button>
+            </span>
+            <AzPopup @bind-Open="_moreOpen" Anchor="_moreEl" AutoFocus="true" Placement="AzPlacement.BottomEnd">
+                <CascadingValue Value="_moreContext" IsFixed="true">
+                    <AzMenu AriaLabel="More commands">
+                        @foreach (var item in near.Skip(_visible))
+                        {
+                            var it = item;
+                            if (it.Separator)
+                            {
+                                <AzMenuDivider />
+                            }
+                            else if (it.ChildContent is not null)
+                            {
+                                <AzMenuItem Text="@it.Text" Icon="@it.Icon" Disabled="it.Disabled" SubItems="it.ChildContent" />
+                            }
+                            else
+                            {
+                                <AzMenuItem Text="@it.Text" Icon="@it.Icon" Disabled="it.Disabled" Href="@it.Href" OnClick="() => it.OnClick.InvokeAsync(new MouseEventArgs())" />
+                            }
+                        }
+                    </AzMenu>
+                </CascadingValue>
+            </AzPopup>
+        }
+        <div class="az-cmdbar__far" data-az-ov-reserve>
+            @foreach (var item in _items.Where(i => i.Far))
+            {
+                @RenderItem(item, false)
+            }
+        </div>
+    </div>
+</AzDefer>
+
+@code {
+    private readonly List<AzCommandBarItem> _items = [];
+    private readonly string _key = NewId("cb");
+    private ElementReference _el, _moreEl;
+    private int _visible = int.MaxValue;
+    private bool _moreOpen, _observing;
+    private AzMenuContext _moreContext = default!;
+    private DotNetObjectReference<AzCommandBar>? _ref;
+
+    /// <summary>Accessible label.</summary>
+    [Parameter] public string AriaLabel { get; set; } = "Commands";
+    /// <summary>Moves commands that do not fit into a "..." menu.</summary>
+    [Parameter] public bool Overflow { get; set; } = true;
+    /// <summary>The commands (<c>AzCommandBarItem</c>, <c>AzCommandBarSeparator</c>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnInitialized() => _moreContext = new AzMenuContext(() => { _moreOpen = false; return InvokeAsync(StateHasChanged); });
+
+    internal void Add(AzCommandBarItem item) => _items.Add(item);
+    internal void Remove(AzCommandBarItem item) => _items.Remove(item);
+
+    private RenderFragment RenderItem(AzCommandBarItem item, bool hidden) => @<text>
+        @if (item.Separator)
+        {
+            <span class="az-cmdbar__sep @(hidden ? "az-ov-hidden" : null)" role="separator" aria-orientation="vertical" data-az-ov="@(item.Far ? null : "")"></span>
+        }
+        else
+        {
+            var context = new AzMenuContext(() => { item.MenuOpen = false; return InvokeAsync(StateHasChanged); });
+            <span class="az-cmdbar__item @(hidden ? "az-ov-hidden" : null)" data-az-ov="@(item.Far ? null : "")" @ref="item.AnchorEl">
+                @if (item.ChildContent is null || item.Split)
+                {
+                    @if (item.Href is not null && !item.Disabled)
+                    {
+                        <a class="az-cmdbar__btn" href="@item.Href" title="@(item.Title ?? item.Text)" aria-label="@(item.IconOnly ? item.Text : null)" data-az-nav-item tabindex="@(hidden ? -1 : 0)">@Label(item, false)</a>
+                    }
+                    else
+                    {
+                        <button type="button" class="az-cmdbar__btn" disabled="@(item.Disabled || hidden)" title="@(item.Title ?? item.Text)" aria-label="@(item.IconOnly ? item.Text : null)" data-az-nav-item @onclick="item.OnClick">@Label(item, false)</button>
+                    }
+                }
+                @if (item.ChildContent is not null)
+                {
+                    @if (item.Split)
+                    {
+                        <button type="button" class="az-cmdbar__btn az-cmdbar__btn--chev" disabled="@(item.Disabled || hidden)" aria-label="@($"{item.Text} options")" aria-haspopup="menu" aria-expanded="@(item.MenuOpen ? "true" : "false")" data-az-nav-item
+                                @onclick="() => item.MenuOpen = !item.MenuOpen"><AzIcon Name="@AzIcons.ChevronDown" Size="10" /></button>
+                    }
+                    else
+                    {
+                        <button type="button" class="az-cmdbar__btn" disabled="@(item.Disabled || hidden)" title="@(item.Title ?? item.Text)" aria-label="@(item.IconOnly ? item.Text : null)" aria-haspopup="menu" aria-expanded="@(item.MenuOpen ? "true" : "false")" data-az-nav-item
+                                @onclick="() => item.MenuOpen = !item.MenuOpen">@Label(item, true)</button>
+                    }
+                    <AzPopup Open="item.MenuOpen" OpenChanged="v => item.MenuOpen = v" Anchor="item.AnchorEl" AutoFocus="true">
+                        <CascadingValue Value="context" IsFixed="true">
+                            <AzMenu AriaLabel="@item.Text">@item.ChildContent</AzMenu>
+                        </CascadingValue>
+                    </AzPopup>
+                }
+            </span>
+        }
+    </text>;
+
+    private static RenderFragment Label(AzCommandBarItem item, bool chevron) => @<text>
+        @if (item.Icon is not null)
+        {
+            <AzIcon Name="@item.Icon" />
+        }
+        @if (!item.IconOnly && item.Text is not null)
+        {
+            <span>@item.Text</span>
+        }
+        @if (chevron)
+        {
+            <AzIcon Name="@AzIcons.ChevronDown" Size="10" />
+        }
+    </text>;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Overflow && !_observing)
+        {
+            _observing = true;
+            _ref = DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("observeOverflow", _key, _el, _ref);
+        }
+    }
+
+    /// <summary>Called from script with the number of commands that fit.</summary>
+    [JSInvokable]
+    public void SetVisibleCount(int count)
+    {
+        if (_visible == count) return;
+        _visible = count;
+        _moreOpen = false;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_observing) await Js.InvokeVoidAsync("unobserve", _key);
+        _ref?.Dispose();
+    }
+}

@@ -1,0 +1,13 @@
+@namespace Azura.Components
+@inherits AzInputBase<string>
+<div class="@Cls("az-input-box", IsInvalid ? "az-input-box--invalid" : null, Disabled ? "az-input-box--disabled" : null, ReadOnly ? "az-input-box--readonly" : null)" style="@Style">
+    <textarea id="@InputId" rows="@Rows" placeholder="@Placeholder" disabled="@Disabled" readonly="@ReadOnly" maxlength="@MaxLength" value="@Value"
+              aria-label="@AriaLabel" aria-invalid="@(IsInvalid ? "true" : null)" @onchange="e => SetValueAsync((string?)e.Value)" @attributes="AdditionalAttributes"></textarea>
+</div>
+
+@code {
+    /// <summary>Visible number of text lines.</summary>
+    [Parameter] public int Rows { get; set; } = 4;
+    /// <summary>Maximum number of characters.</summary>
+    [Parameter] public int? MaxLength { get; set; }
+}

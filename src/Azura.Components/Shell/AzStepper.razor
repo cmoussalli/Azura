@@ -1,0 +1,55 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<ol class="@Cls("az-stepper", Orientation == AzOrientation.Vertical ? "az-stepper--vertical" : null)" style="@Style" aria-label="@AriaLabel" @attributes="AdditionalAttributes">
+    @for (var i = 0; i < Steps.Count; i++)
+    {
+        var index = i;
+        var step = Steps[i];
+        var state = step.Error ? "error" : index < Current ? "done" : index == Current ? "current" : "todo";
+        <li class="az-stepper__step az-stepper__step--@state" aria-current="@(index == Current ? "step" : null)">
+            @if (OnStepClick.HasDelegate)
+            {
+                <button type="button" class="az-stepper__marker" aria-label="@($"Step {index + 1}: {step.Title}")" @onclick="() => OnStepClick.InvokeAsync(index)">@Marker(state, index)</button>
+            }
+            else
+            {
+                <span class="az-stepper__marker">@Marker(state, index)</span>
+            }
+            <span class="az-stepper__text">
+                <span class="az-stepper__title">@step.Title</span>
+                @if (step.Description is not null)
+                {
+                    <span class="az-stepper__desc">@step.Description</span>
+                }
+            </span>
+        </li>
+    }
+</ol>
+
+@code {
+    /// <summary>The steps.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<AzStepInfo> Steps { get; set; } = [];
+    /// <summary>Index of the current step; earlier steps show as completed.</summary>
+    [Parameter] public int Current { get; set; }
+    /// <summary>Horizontal or vertical layout.</summary>
+    [Parameter] public AzOrientation Orientation { get; set; } = AzOrientation.Horizontal;
+    /// <summary>When set, the step markers are buttons that raise this callback with the step index.</summary>
+    [Parameter] public EventCallback<int> OnStepClick { get; set; }
+    /// <summary>Accessible label.</summary>
+    [Parameter] public string AriaLabel { get; set; } = "Progress";
+
+    private static RenderFragment Marker(string state, int index) => @<text>
+        @if (state == "done")
+        {
+            <AzIcon Name="@AzIcons.Check" Size="12" StrokeWidth="2.4" />
+        }
+        else if (state == "error")
+        {
+            <AzIcon Name="@AzIcons.Close" Size="12" StrokeWidth="2.4" />
+        }
+        else
+        {
+            @(index + 1)
+        }
+    </text>;
+}

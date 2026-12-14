@@ -1,0 +1,42 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<div class="@Cls("az-tags")" style="@Style" role="list" aria-label="Tags" @attributes="AdditionalAttributes">
+    @{ var list = Tags.ToList(); var shown = _all || MaxVisible <= 0 ? list : list.Take(MaxVisible).ToList(); }
+    @if (list.Count == 0)
+    {
+        <span class="az-text-2">@EmptyText</span>
+    }
+    @foreach (var tag in shown)
+    {
+        var t = tag;
+        <span role="listitem">
+            @if (OnRemove.HasDelegate)
+            {
+                <AzPill Text="@Format(t)" OnRemove="() => OnRemove.InvokeAsync(t)" />
+            }
+            else
+            {
+                <AzPill Text="@Format(t)" />
+            }
+        </span>
+    }
+    @if (shown.Count < list.Count)
+    {
+        <AzLink OnClick="() => _all = true">+@(list.Count - shown.Count) more</AzLink>
+    }
+</div>
+
+@code {
+    private bool _all;
+
+    /// <summary>The tags.</summary>
+    [Parameter, EditorRequired] public IEnumerable<AzTag> Tags { get; set; } = [];
+    /// <summary>Number of tags shown before "+N more"; 0 shows all.</summary>
+    [Parameter] public int MaxVisible { get; set; }
+    /// <summary>Text shown when there are no tags.</summary>
+    [Parameter] public string EmptyText { get; set; } = "No tags";
+    /// <summary>When set, tags show a remove button.</summary>
+    [Parameter] public EventCallback<AzTag> OnRemove { get; set; }
+
+    private static string Format(AzTag tag) => string.IsNullOrEmpty(tag.Value) ? tag.Name : $"{tag.Name} : {tag.Value}";
+}

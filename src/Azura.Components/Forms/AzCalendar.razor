@@ -1,0 +1,93 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@inject AzuraJs Js
+<div class="@Cls("az-cal")" style="@Style" @attributes="AdditionalAttributes">
+    <div class="az-cal__head">
+        <button type="button" class="az-cal__nav" aria-label="Previous month" @onclick="() => ShiftMonth(-1)"><AzIcon Name="@AzIcons.ChevronLeft" Size="14" /></button>
+        <div class="az-cal__title" aria-live="polite">@_month.ToString("MMMM yyyy")</div>
+        <button type="button" class="az-cal__nav" aria-label="Next month" @onclick="() => ShiftMonth(1)"><AzIcon Name="@AzIcons.ChevronRight" Size="14" /></button>
+    </div>
+    <div class="az-cal__grid" role="grid" aria-label="@_month.ToString("MMMM yyyy")" @onkeydown="OnKey">
+        @for (var i = 0; i < 7; i++)
+        {
+            <div class="az-cal__dow" role="columnheader">@_start.AddDays(i).ToString("ddd")[..2]</div>
+        }
+        @for (var i = 0; i < 42; i++)
+        {
+            var day = _start.AddDays(i);
+            var disabled = (Min is not null && day < Min) || (Max is not null && day > Max);
+            <button type="button" id="@DayId(day)" class="az-cal__day @(day.Month != _month.Month ? "az-cal__day--other" : null) @(day == _today ? "az-cal__day--today" : null) @(day == Value ? "az-cal__day--selected" : null)"
+                    tabindex="@(day == _focus ? 0 : -1)" data-az-autofocus="@(day == _focus ? "" : null)" disabled="@disabled" aria-label="@day.ToString("D")" aria-pressed="@(day == Value ? "true" : "false")"
+                    @onclick="() => Select(day)">@day.Day</button>
+        }
+    </div>
+    <div class="az-cal__foot"><button type="button" class="az-link" @onclick="() => Select(_today)">Today</button></div>
+</div>
+
+@code {
+    private readonly string _id = NewId("az-cal");
+    private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Today);
+    private DateOnly _month, _start, _focus;
+    private DateOnly? _lastValue;
+    private bool _initialized, _pendingFocus;
+
+    /// <summary>The selected date.</summary>
+    [Parameter] public DateOnly? Value { get; set; }
+    /// <summary>Raised when a date is picked.</summary>
+    [Parameter] public EventCallback<DateOnly?> ValueChanged { get; set; }
+    /// <summary>Earliest selectable date.</summary>
+    [Parameter] public DateOnly? Min { get; set; }
+    /// <summary>Latest selectable date.</summary>
+    [Parameter] public DateOnly? Max { get; set; }
+    /// <summary>First day of the week.</summary>
+    [Parameter] public DayOfWeek FirstDayOfWeek { get; set; } = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+
+    private string DayId(DateOnly d) => $"{_id}-{d:yyyyMMdd}";
+
+    protected override void OnParametersSet()
+    {
+        if (!_initialized || _lastValue != Value)
+        {
+            _initialized = true;
+            _lastValue = Value;
+            Show(Value ?? _today);
+        }
+    }
+
+    private void Show(DateOnly focus)
+    {
+        _focus = focus;
+        _month = new DateOnly(focus.Year, focus.Month, 1);
+        _start = _month.AddDays(-(((int)_month.DayOfWeek - (int)FirstDayOfWeek + 7) % 7));
+    }
+
+    private void ShiftMonth(int months) => Show(_focus.AddMonths(months));
+
+    private async Task Select(DateOnly day)
+    {
+        Show(day);
+        _lastValue = Value = day;
+        await ValueChanged.InvokeAsync(day);
+    }
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        var next = e.Key switch
+        {
+            "ArrowLeft" => _focus.AddDays(-1), "ArrowRight" => _focus.AddDays(1), "ArrowUp" => _focus.AddDays(-7), "ArrowDown" => _focus.AddDays(7),
+            "PageUp" => _focus.AddMonths(-1), "PageDown" => _focus.AddMonths(1), _ => _focus
+        };
+        if (next == _focus) return;
+        Show(next);
+        _pendingFocus = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_pendingFocus)
+        {
+            _pendingFocus = false;
+            await Js.InvokeVoidAsync("focusById", DayId(_focus));
+        }
+    }
+}

@@ -1,0 +1,33 @@
+@namespace Azura.Components
+@typeparam TValue
+@inherits AzInputBase<TValue>
+<div class="@Cls("az-radio-group", Orientation == AzOrientation.Horizontal || Buttons ? "az-radio-group--row" : null, Buttons ? "az-radio-group--buttons" : null)" style="@Style"
+     role="radiogroup" id="@InputId" aria-label="@AriaLabel" aria-invalid="@(IsInvalid ? "true" : null)" @attributes="AdditionalAttributes">
+    @foreach (var option in Items)
+    {
+        var selected = Value is not null && EqualityComparer<TValue>.Default.Equals(option.Value, Value);
+        var disabled = Disabled || ReadOnly || option.Disabled;
+        <label class="az-radio @(selected ? "az-radio--on" : null) @(disabled ? "az-radio--disabled" : null)">
+            <input type="radio" name="@_name" checked="@selected" disabled="@disabled" @onchange="() => SetValueAsync(option.Value)" />
+            <span class="az-radio__dot" aria-hidden="true"></span>
+            <span class="az-radio__label">
+                @option.Text
+                @if (option.Description is not null)
+                {
+                    <span class="az-radio__desc">@option.Description</span>
+                }
+            </span>
+        </label>
+    }
+</div>
+
+@code {
+    private readonly string _name = NewId("az-rg");
+
+    /// <summary>The choices.</summary>
+    [Parameter, EditorRequired] public IEnumerable<AzOption<TValue>> Items { get; set; } = [];
+    /// <summary>Stacks the choices vertically or horizontally.</summary>
+    [Parameter] public AzOrientation Orientation { get; set; } = AzOrientation.Vertical;
+    /// <summary>Renders the choices as a joined button group.</summary>
+    [Parameter] public bool Buttons { get; set; }
+}

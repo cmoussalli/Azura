@@ -1,0 +1,55 @@
+@page "/components/commandbar"
+<DemoPage Title="Command bar and headers" Subtitle="AzCommandBar, AzPageHeader, AzBreadcrumb" Icon="@AzIcons.More" Parent="All services">
+    <DemoSection Title="Command bar" Description="Icon + text commands, separators, dropdown and split items, disabled state and far-side items. Commands that do not fit move into the '...' menu; change the width to try it." Code="@Snip.CommandBar"
+                 Params="AzCommandBarItem.Text / Icon|string|Command text and icon.
+                         AzCommandBarItem.ChildContent|RenderFragment|AzMenuItems; makes the command a dropdown.
+                         AzCommandBarItem.Split|bool|Main click runs OnClick, the chevron opens the menu.
+                         AzCommandBarItem.Far|bool|Places the command at the right; far commands never overflow.
+                         AzCommandBar.Overflow|bool|Moves commands that do not fit into a '...' menu (default true).">
+        <AzFormField Label="@($"Container width: {_width}%")">
+            <AzSlider @bind-Value="_width" Min="20" Max="100" ShowValue="false" AriaLabel="Container width" />
+        </AzFormField>
+        <div style="width:@(_width)%;border:1px solid var(--az-border);margin-top:8px;padding:0 4px">
+            <AzCommandBar>
+                <AzCommandBarItem Text="Create" Icon="@AzIcons.Add" OnClick="@(() => _last = "Create")" />
+                <AzCommandBarItem Text="Manage view" Icon="@AzIcons.Columns">
+                    <AzMenuItem Text="Edit columns" OnClick="@(() => _last = "Edit columns")" />
+                    <AzMenuItem Text="Save view" OnClick="@(() => _last = "Save view")" />
+                </AzCommandBarItem>
+                <AzCommandBarItem Text="Refresh" Icon="@AzIcons.Refresh" OnClick="@(() => _last = "Refresh")" />
+                <AzCommandBarItem Text="Export" Icon="@AzIcons.Download" Split="true" OnClick="@(() => _last = "Export (default)")">
+                    <AzMenuItem Text="Export to CSV" OnClick="@(() => _last = "Export to CSV")" />
+                    <AzMenuItem Text="Export to JSON" OnClick="@(() => _last = "Export to JSON")" />
+                </AzCommandBarItem>
+                <AzCommandBarSeparator />
+                <AzCommandBarItem Text="Assign tags" Icon="@AzIcons.Tag" OnClick="@(() => _last = "Assign tags")" />
+                <AzCommandBarItem Text="Delete" Icon="@AzIcons.Delete" Disabled="true" />
+                <AzCommandBarItem Text="Open query" Icon="@AzIcons.Code" OnClick="@(() => _last = "Open query")" />
+                <AzCommandBarItem Text="Feedback" Icon="@AzIcons.Feedback" Far="true" IconOnly="true" OnClick="@(() => _last = "Feedback")" />
+                <AzCommandBarItem Text="Help" Icon="@AzIcons.Help" Far="true" IconOnly="true" OnClick="@(() => _last = "Help")" />
+            </AzCommandBar>
+        </div>
+        <div class="demo-out">Last command: @(_last ?? "none")</div>
+    </DemoSection>
+
+    <DemoSection Title="Page header and breadcrumb" Description="Resource header with icon, title, resource type, pin, favorite and a '...' menu, under a breadcrumb trail." Code="@Snip.PageHeader">
+        <AzBreadcrumb Items="_crumbs" OnItemClick="@(i => _last = $"Breadcrumb: {i.Text}")" />
+        <AzPageHeader Title="vm-orders-prod" Subtitle="Virtual machine" Icon="@AzIcons.Monitor" ShowPin="true" @bind-Pinned="_pinned" ShowFavorite="true" @bind-Favorite="_favorite" OnClose="@(() => _last = "Close")">
+            <MenuContent>
+                <AzMenuItem Text="Open in new tab" Icon="@AzIcons.Open" />
+                <AzMenuItem Text="Copy resource ID" Icon="@AzIcons.Copy" />
+            </MenuContent>
+            <Actions><AzButton Icon="@AzIcons.Feedback">Give feedback</AzButton></Actions>
+        </AzPageHeader>
+        <div class="demo-out">Pinned: @_pinned · Favorite: @_favorite</div>
+    </DemoSection>
+
+    <DemoSection Title="Portal shell" Description="This whole site is an AzPortalShell: top bar with global search, icon buttons with a count badge and the account menu; a portal menu (docked or flyout, collapsible, with favorites); right-hand panels and the bottom dock. Use Settings (gear icon) to switch the menu between docked and flyout." Code="@Snip.Shell" />
+</DemoPage>
+
+@code {
+    private double _width = 100;
+    private bool _pinned, _favorite = true;
+    private string? _last;
+    private readonly List<AzBreadcrumbItem> _crumbs = [new("Home", ""), new("All resources", "resources"), new("rg-web-prod"), new("vm-orders-prod")];
+}

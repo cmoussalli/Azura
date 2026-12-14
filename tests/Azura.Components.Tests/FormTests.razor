@@ -1,0 +1,104 @@
+@inherits AzTestContext
+@code {
+    private static readonly List<AzOption<string>> Options = [new("s", "Small"), new("m", "Medium") { Group = "Common" }, new("l", "Large") { Disabled = true }];
+
+    [Fact]
+    public void Dropdown_opens_selects_and_closes()
+    {
+        string? value = null;
+        var cut = Render(@<AzDropdown TValue="string" Value="@value" ValueChanged="v => value = v" Items="Options" Placeholder="Pick one" />);
+        Assert.Equal("Pick one", cut.Find(".az-picker-trigger__text").TextContent);
+        Assert.Empty(cut.FindAll("[role=option]"));
+
+        cut.Find(".az-picker-trigger").Click();
+        Assert.Equal(3, cut.FindAll("[role=option]").Count);
+        Assert.Equal("true", cut.Find(".az-picker-trigger").GetAttribute("aria-expanded"));
+
+        cut.FindAll("[role=option]")[1].Click();
+        Assert.Equal("m", value);
+        Assert.Empty(cut.FindAll("[role=option]"));
+        Assert.Equal("Medium", cut.Find(".az-picker-trigger__text").TextContent);
+    }
+
+    [Fact]
+    public void Dropdown_filter_narrows_the_options()
+    {
+        var cut = Render(@<AzDropdown TValue="string" Items="Options" Searchable="true" />);
+        cut.Find(".az-picker-trigger").Click();
+        cut.Find(".az-dropdown__search input").Input("sma");
+        Assert.Single(cut.FindAll("[role=option]"));
+
+        cut.Find(".az-dropdown__search input").Input("nothing");
+        Assert.Contains("No results", cut.Markup);
+    }
+
+    [Fact]
+    public void Multi_select_dropdown_toggles_values_and_stays_open()
+    {
+        IReadOnlyCollection<string> values = [];
+        var cut = Render(@<AzDropdown TValue="string" Multiple="true" Values="values" ValuesChanged="v => values = v" Items="Options" />);
+        cut.Find(".az-picker-trigger").Click();
+
+        cut.FindAll("[role=option]")[1].Click();                         // index 0 is "Select all"
+        Assert.Equal(["s"], values);
+        Assert.NotEmpty(cut.FindAll("[role=option]"));
+
+        cut.FindAll("[role=option]")[0].Click();                         // select all enabled options
+        Assert.Equal(["s", "m"], values);
+
+        cut.FindAll("[role=option]")[1].Click();
+        Assert.Equal(["m"], values);
+    }
+
+    [Fact]
+    public void Number_box_clamps_and_steps()
+    {
+        var value = 5;
+        var cut = Render(@<AzNumberBox TValue="int" Value="value" ValueChanged="v => value = v" Min="1" Max="6" />);
+        cut.Find("button[aria-label=Increase]").Click();
+        Assert.Equal(6, value);
+
+        cut.Find("input").Change("42");
+        Assert.Equal(6, value);
+
+        cut.Find("input").Change("not a number");
+        Assert.Equal(6, value);
+    }
+
+    [Fact]
+    public void Inputs_show_edit_context_validation()
+    {
+        var model = new Model();
+        var cut = Render(@<EditForm Model="model"><DataAnnotationsValidator /><AzValidationSummary /><AzFormField Label="Name" Required="true"><AzTextBox @bind-Value="model.Name" /></AzFormField><button type="submit">Save</button></EditForm>);
+        Assert.Empty(cut.FindAll(".az-field__error"));
+
+        cut.Find("form").Submit();
+        Assert.Equal("Enter a name.", cut.Find(".az-field__error").TextContent.Trim());
+        Assert.Contains("az-input-box--invalid", cut.Find(".az-input-box").ClassName);
+        Assert.Contains("Enter a name.", cut.Find(".az-msg").TextContent);
+
+        cut.Find(".az-field input").Change("ok");
+        Assert.Empty(cut.FindAll(".az-field__error"));
+    }
+
+    [Fact]
+    public void Tag_editor_reports_duplicates_and_missing_names()
+    {
+        IList<AzTag> tags = [new AzTag("env", "prod")];
+        var cut = Render<AzTagEditor>(p => p.Add(e => e.Tags, tags).Add(e => e.TagsChanged, t => tags = t));
+        Assert.True(cut.Instance.IsValid);
+        Assert.Equal(2, cut.FindAll(".az-tag-editor__row:not(.az-tag-editor__row--head)").Count);   // one tag + one blank row
+
+        cut.FindAll(".az-tag-editor__row:not(.az-tag-editor__row--head) input")[2].Input("ENV");     // name of the blank row
+        Assert.False(cut.Instance.IsValid);
+        Assert.Contains("already exists", cut.Find(".az-tag-editor__error").TextContent);
+        Assert.Equal(2, tags.Count);
+        Assert.Equal(3, cut.FindAll(".az-tag-editor__row:not(.az-tag-editor__row--head)").Count);    // a new blank row was added
+    }
+
+    private sealed class Model
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Enter a name.")]
+        public string? Name { get; set; }
+    }
+}

@@ -1,0 +1,20 @@
+@namespace Azura.Components
+@inherits AzInputBase<bool>
+<label class="@Cls("az-check", Disabled ? "az-check--disabled" : null)" style="@Style">
+    <input type="checkbox" id="@InputId" class="az-check__input" checked="@Value" disabled="@(Disabled || ReadOnly)" aria-label="@AriaLabel" aria-checked="@(Indeterminate ? "mixed" : null)"
+           aria-invalid="@(IsInvalid ? "true" : null)" @onchange="e => SetValueAsync((bool)e.Value!)" @attributes="AdditionalAttributes" />
+    <span class="az-check__box @(Indeterminate && !Value ? "az-check__box--mixed" : null)" aria-hidden="true"><AzIcon Name="@AzIcons.Check" Size="12" StrokeWidth="2.4" /></span>
+    @if (Label is not null || ChildContent is not null)
+    {
+        <span class="az-check__label">@Label@ChildContent</span>
+    }
+</label>
+
+@code {
+    /// <summary>Label text.</summary>
+    [Parameter] public string? Label { get; set; }
+    /// <summary>Shows the indeterminate (mixed) state while unchecked.</summary>
+    [Parameter] public bool Indeterminate { get; set; }
+    /// <summary>Label content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

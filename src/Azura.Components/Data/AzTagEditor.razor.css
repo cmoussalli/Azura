@@ -1,0 +1,7 @@
+.az-tag-editor { display: flex; flex-direction: column; gap: 6px; max-width: 640px; }
+.az-tag-editor__row { display: grid; grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr) 28px; gap: 6px; align-items: center; }
+.az-tag-editor__row--head { font-weight: 600; }
+.az-tag-editor__sep { text-align: center; color: var(--az-fg-2); }
+.az-tag-editor__remove { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 24px; padding: 0; border: 0; border-radius: var(--az-radius); background: transparent; color: var(--az-accent); cursor: pointer; }
+.az-tag-editor__remove:hover { background: var(--az-bg-hover); }
+.az-tag-editor__error { grid-column: 1 / -1; color: var(--az-error); font-size: var(--az-font-size-sm); }

@@ -1,0 +1,46 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@inject AzuraJs Js
+@inject IThemeService Theme
+<div class="@Cls("az-shell")" style="@Style" @attributes="AdditionalAttributes">
+    <a class="az-shell__skip" href="#az-main">Skip to main content</a>
+    @if (TopBar is not null)
+    {
+        <div class="az-shell__top">@TopBar</div>
+    }
+    <div class="az-shell__body">
+        @Nav
+        <div class="az-shell__main">
+            <main id="az-main" class="az-shell__content" tabindex="-1">@ChildContent</main>
+            @Dock
+        </div>
+    </div>
+    @Panels
+    @if (IncludeHosts)
+    {
+        <AzDialogHost />
+        <AzToastHost />
+    }
+</div>
+
+@code {
+    /// <summary>The top bar (usually an <c>AzTopBar</c>).</summary>
+    [Parameter] public RenderFragment? TopBar { get; set; }
+    /// <summary>The portal menu (usually an <c>AzPortalMenu</c>).</summary>
+    [Parameter] public RenderFragment? Nav { get; set; }
+    /// <summary>The page content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Right-hand flyout panels (<c>AzContextPane</c>, <c>AzNotificationPanel</c>).</summary>
+    [Parameter] public RenderFragment? Panels { get; set; }
+    /// <summary>The bottom dock (usually an <c>AzDockPanel</c>).</summary>
+    [Parameter] public RenderFragment? Dock { get; set; }
+    /// <summary>Renders the dialog and toast hosts so the dialog/toast services work.</summary>
+    [Parameter] public bool IncludeHosts { get; set; } = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        await Js.EnsureLoadedAsync();
+        await Theme.InitializeAsync();
+    }
+}

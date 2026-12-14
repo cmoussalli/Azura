@@ -1,0 +1,8 @@
+.az-pmenu { display: flex; flex-direction: column; background: var(--az-bg-alt); color: var(--az-fg); }
+.az-pmenu--docked { flex: none; width: var(--az-nav-width); border-right: 1px solid var(--az-border); }
+.az-pmenu--collapsed { width: 48px; }
+.az-pmenu--flyout { position: fixed; z-index: 700; top: var(--az-topbar-height); left: 0; bottom: 0; width: 280px; max-width: 90vw; background: var(--az-surface); border-right: 1px solid var(--az-border-2); box-shadow: var(--az-shadow-4); outline: 0; animation: az-slide-right .16s; }
+.az-pmenu-backdrop { position: fixed; z-index: 699; inset: var(--az-topbar-height) 0 0 0; }
+.az-pmenu__items { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 8px 0; }
+.az-pmenu__collapse { flex: none; display: flex; align-items: center; justify-content: center; height: 32px; border: 0; border-top: 1px solid var(--az-border); background: transparent; color: var(--az-fg-2); cursor: pointer; outline-offset: -2px; }
+.az-pmenu__collapse:hover { background: var(--az-bg-hover); color: var(--az-fg); }

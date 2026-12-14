@@ -1,0 +1,188 @@
+@inject IBladeService Blades
+@inject IDialogService Dialogs
+@inject INotificationService Notifications
+@inject IToastService Toasts
+
+<AzBlade Title="@Resource.Name" Subtitle="@Resource.Type" Size="AzSize.XLarge" ShowPin="true" NoPadding="false">
+    <IconContent><ResourceIcon Resource="Resource" Size="28" /></IconContent>
+    <Menu>
+        <AzResourceMenu @bind-SelectedKey="_view">
+            <AzResourceMenuItem Text="Overview" Icon="@Resource.Icon" />
+            <AzResourceMenuItem Text="Activity log" Icon="@AzIcons.Document" />
+            <AzResourceMenuItem Text="Access control (IAM)" Icon="@AzIcons.People" />
+            <AzResourceMenuItem Text="Tags" Icon="@AzIcons.Tag" />
+            <AzResourceMenuItem Text="Diagnose and solve problems" Icon="@AzIcons.Wrench" />
+            <AzResourceMenuGroup Title="Settings">
+                <AzResourceMenuItem Text="Configuration" Icon="@AzIcons.Settings" />
+                <AzResourceMenuItem Text="Access keys" Icon="@AzIcons.Key" />
+                <AzResourceMenuItem Text="Properties" Icon="@AzIcons.List" />
+                <AzResourceMenuItem Text="Locks" Icon="@AzIcons.Lock" />
+            </AzResourceMenuGroup>
+            <AzResourceMenuGroup Title="Monitoring">
+                <AzResourceMenuItem Text="Metrics" Icon="@AzIcons.Chart" />
+                <AzResourceMenuItem Text="Alerts" Icon="@AzIcons.Bell" />
+                <AzResourceMenuItem Text="Logs" Icon="@AzIcons.Pulse" />
+            </AzResourceMenuGroup>
+            <AzResourceMenuGroup Title="Automation" Expanded="false">
+                <AzResourceMenuItem Text="Export template" Icon="@AzIcons.Braces" />
+                <AzResourceMenuItem Text="Tasks" Icon="@AzIcons.Bolt" />
+            </AzResourceMenuGroup>
+        </AzResourceMenu>
+    </Menu>
+    <CommandBar>
+        <AzCommandBar AriaLabel="Resource commands">
+            <AzCommandBarItem Text="Start" Icon="@AzIcons.Play" Disabled="@(Resource.Status != "Stopped")" OnClick="@(() => Operate("Start", "Running"))" />
+            <AzCommandBarItem Text="Restart" Icon="@AzIcons.Refresh" Disabled="@(Resource.Status != "Running")" OnClick="@(() => Operate("Restart", "Running"))" />
+            <AzCommandBarItem Text="Stop" Icon="@AzIcons.Stop" Disabled="@(Resource.Status != "Running")" OnClick="@(() => Operate("Stop", "Stopped"))" />
+            <AzCommandBarSeparator />
+            <AzCommandBarItem Text="Move" Icon="@AzIcons.ArrowRight">
+                <AzMenuItem Text="Move to another resource group" />
+                <AzMenuItem Text="Move to another subscription" />
+                <AzMenuItem Text="Move to another region" />
+            </AzCommandBarItem>
+            <AzCommandBarItem Text="Delete" Icon="@AzIcons.Delete" OnClick="Delete" />
+            <AzCommandBarItem Text="Refresh" Icon="@AzIcons.Refresh" OnClick="@(() => Toasts.Show("Refreshed", Resource.Name, AzStatusKind.Success, 2000))" />
+            <AzCommandBarItem Text="Open in mobile" Icon="@AzIcons.Open" />
+            <AzCommandBarItem Text="Feedback" Icon="@AzIcons.Feedback" Far="true" IconOnly="true" />
+        </AzCommandBar>
+    </CommandBar>
+    <ChildContent>
+        @if (_view == "Overview")
+        {
+            <AzEssentials OnJsonView="OpenJson">
+                <AzEssentialsItem Label="Resource group" Value="@Resource.ResourceGroup" Href="resources" EditText="move" />
+                <AzEssentialsItem Label="Status"><AzStatus Kind="Resource.StatusKind" Text="@Resource.Status" /></AzEssentialsItem>
+                <AzEssentialsItem Label="Location" Value="@Resource.Location" />
+                <AzEssentialsItem Label="Subscription" Value="@Resource.Subscription" Href="resources" EditText="move" />
+                <AzEssentialsItem Label="Subscription ID" Value="00000000-aaaa-bbbb-cccc-000000000042" />
+                <AzEssentialsItem Label="Created" Value="@Resource.Created.ToString("g")" />
+                <AzEssentialsItem Label="Pricing tier" Value="Standard S1" />
+                <AzEssentialsItem Label="Tags" EditText="edit" OnEdit="@(() => _view = "Tags")"><AzTagList Tags="Resource.Tags" MaxVisible="2" /></AzEssentialsItem>
+            </AzEssentials>
+            <AzTabs>
+                <AzTab Title="Properties">
+                    <div class="demo-grid2">
+                        <AzCard Title="Compute" Icon="@AzIcons.Monitor">
+                            <AzPropertyList LabelWidth="130px">
+                                <AzProperty Label="Size" Value="Standard, 2 vCPUs, 8 GiB" />
+                                <AzProperty Label="Instances" Value="2" />
+                                <AzProperty Label="Host name" Value="@($"{Resource.Name}.azura.example")" Copyable="true" />
+                            </AzPropertyList>
+                        </AzCard>
+                        <AzCard Title="Networking" Icon="@AzIcons.Network">
+                            <AzPropertyList LabelWidth="130px">
+                                <AzProperty Label="Public access" Value="Enabled" />
+                                <AzProperty Label="Virtual network" Value="vnet-gateway-prod" Href="resources" />
+                                <AzProperty Label="Private IP" Value="10.0.4.12" Copyable="true" />
+                            </AzPropertyList>
+                        </AzCard>
+                    </div>
+                </AzTab>
+                <AzTab Title="Monitoring">
+                    <AzMetricsChart Title="CPU (average)" Series="_cpu" @bind-Range="_range" @bind-Range:after="Reload" Unit="%" Area="true" />
+                </AzTab>
+                <AzTab Title="Capabilities" Count="3">
+                    <div class="demo-grid3">
+                        <AzCard Title="Backup" Subtitle="Not configured" Icon="@AzIcons.Save" OnClick="@(() => { })" />
+                        <AzCard Title="Autoscale" Subtitle="2 rules" Icon="@AzIcons.Chart" OnClick="@(() => { })" />
+                        <AzCard Title="Security" Subtitle="No recommendations" Icon="@AzIcons.Shield" OnClick="@(() => { })" />
+                    </div>
+                </AzTab>
+                <AzTab Title="Recommendations" HasError="true">
+                    <AzMessageBar Severity="AzSeverity.Warning" Title="1 recommendation">Enable diagnostic settings to keep logs for longer than 7 days.</AzMessageBar>
+                </AzTab>
+            </AzTabs>
+        }
+        else if (_view == "Activity log")
+        {
+            <AzTimeline Items="DemoData.Activity()" />
+        }
+        else if (_view == "Tags")
+        {
+            <p class="az-text-2">Tags are name/value pairs that let you categorize resources and view consolidated billing.</p>
+            <AzTagEditor @bind-Tags="_tags" NameSuggestions="TagNames" />
+            <div class="az-row" style="margin-top:16px">
+                <AzButton Appearance="AzButtonAppearance.Primary" OnClick="SaveTags">Apply</AzButton>
+                <AzButton OnClick="@(() => _tags = Resource.Tags.ToList())">Discard changes</AzButton>
+            </div>
+        }
+        else if (_view == "Access keys")
+        {
+            <div class="demo-form">
+                <AzMessageBar Severity="AzSeverity.Info">Store your access keys securely and rotate them regularly.</AzMessageBar>
+                <AzFormField Label="Key 1"><AzCopyField Value="q8Zr1mXw7cK2pL0vB9sT4yH6uJ3nD5fG8aE1iO7rW2xC4vB6nM9kL0pQ3sT5uY8z==" Secret="true" AriaLabel="Key 1" /></AzFormField>
+                <AzFormField Label="Connection string"><AzCopyField Value="@($"Endpoint=https://{Resource.Name}.azura.example;AccessKey=q8Zr1mXw7cK2pL0vB9sT4yH6;")" Secret="true" AriaLabel="Connection string" /></AzFormField>
+            </div>
+        }
+        else if (_view == "Properties")
+        {
+            <AzPropertyList>
+                <AzProperty Label="Name" Value="@Resource.Name" Copyable="true" />
+                <AzProperty Label="Type" Value="@Resource.Type" />
+                <AzProperty Label="Resource ID" Value="@Resource.Id" Copyable="true" />
+                <AzProperty Label="Location" Value="@Resource.Location" />
+                <AzProperty Label="Resource group" Value="@Resource.ResourceGroup" Href="resources" />
+                <AzProperty Label="Created" Value="@Resource.Created.ToString("F")" />
+            </AzPropertyList>
+        }
+        else if (_view == "Metrics")
+        {
+            <AzMetricsChart Title="CPU (average)" Series="_cpu" @bind-Range="_range" @bind-Range:after="Reload" Unit="%" />
+        }
+        else
+        {
+            <AzEmptyState Title="@_view" Description="This view is not part of the demo. Pick Overview, Activity log, Tags, Access keys, Properties or Metrics." Icon="@AzIcons.Wrench" />
+        }
+    </ChildContent>
+</AzBlade>
+
+@code {
+    private static readonly string[] TagNames = ["env", "owner", "cost-center", "project", "team"];
+    private string _view = "Overview";
+    private AzDateRange _range = AzDateRange.Last(TimeSpan.FromHours(24), "Last 24 hours");
+    private List<AzChartSeries> _cpu = [];
+    private IList<AzTag> _tags = [];
+
+    [Parameter, EditorRequired] public Resource Resource { get; set; } = default!;
+    [CascadingParameter] private AzBladeInstance? Blade { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _tags = Resource.Tags.ToList();
+        Reload();
+    }
+
+    private void Reload() => _cpu = [DemoData.Series(Resource.Name, _range, Resource.Name.Length, 42, 30)];
+
+    private void OpenJson() => Blades.Open("Resource JSON", @<AzJsonViewer Title="@Resource.Name" Value="@(new { id = Resource.Id, name = Resource.Name, type = Resource.Type, location = Resource.Location, tags = Resource.Tags.ToDictionary(t => t.Name, t => t.Value), properties = new { provisioningState = "Succeeded", status = Resource.Status, sku = new { name = "S1", tier = "Standard", capacity = 2 }, createdTime = Resource.Created } })" ExpandDepth="3" />,
+        new AzBladeOptions { Subtitle = Resource.Name, Size = AzSize.Medium, Icon = AzIcons.Braces }, Blade);
+
+    private void SaveTags()
+    {
+        Resource.Tags = _tags.ToList();
+        Notifications.Add("Tags updated", $"The tags of {Resource.Name} were saved.", AzNotificationStatus.Succeeded);
+    }
+
+    private async Task Operate(string verb, string finalStatus)
+    {
+        var notification = Notifications.Add($"{verb} {Resource.Type.ToLowerInvariant()}", $"{verb}ing {Resource.Name}...", AzNotificationStatus.InProgress);
+        Resource.Status = verb == "Stop" ? "Stopping" : "Starting";
+        StateHasChanged();
+        for (var i = 1; i <= 5; i++)
+        {
+            await Task.Delay(500);
+            Notifications.Update(notification, progress: i / 5.0);
+        }
+        Resource.Status = finalStatus;
+        Notifications.Update(notification, AzNotificationStatus.Succeeded, $"{verb} succeeded", $"{Resource.Name} is now {finalStatus.ToLowerInvariant()}.");
+        Blades.Refresh();
+    }
+
+    private async Task Delete()
+    {
+        if (!await Dialogs.ConfirmDeleteAsync(Resource.Name)) return;
+        DemoData.Resources.Remove(Resource);
+        Notifications.Add("Resource deleted", $"{Resource.Name} was deleted.", AzNotificationStatus.Succeeded);
+        Blade?.Close();
+    }
+}

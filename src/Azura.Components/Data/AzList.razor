@@ -1,0 +1,55 @@
+@namespace Azura.Components
+@typeparam TItem
+@inherits AzComponentBase
+@if (!Items.Any())
+{
+    <div class="az-list__empty">@EmptyText</div>
+}
+else
+{
+    <ul class="@Cls("az-list", Dividers ? "az-list--dividers" : null)" style="@Style" @attributes="AdditionalAttributes">
+        @foreach (var item in Items)
+        {
+            var current = item;
+            var selected = SelectedItem is not null && EqualityComparer<TItem>.Default.Equals(current, SelectedItem);
+            <li>
+                @if (Clickable)
+                {
+                    <button type="button" class="az-list__item az-list__item--click @(selected ? "az-list__item--selected" : null)" aria-current="@(selected ? "true" : null)" @onclick="() => Click(current)">@Content(current)</button>
+                }
+                else
+                {
+                    <div class="az-list__item">@Content(current)</div>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    /// <summary>The items.</summary>
+    [Parameter, EditorRequired] public IEnumerable<TItem> Items { get; set; } = [];
+    /// <summary>Item template. Without it the item's <c>ToString()</c> is shown.</summary>
+    [Parameter] public RenderFragment<TItem>? ChildContent { get; set; }
+    /// <summary>Draws a line between items.</summary>
+    [Parameter] public bool Dividers { get; set; } = true;
+    /// <summary>The selected item.</summary>
+    [Parameter] public TItem? SelectedItem { get; set; }
+    /// <summary>Raised when an item is selected.</summary>
+    [Parameter] public EventCallback<TItem?> SelectedItemChanged { get; set; }
+    /// <summary>Raised when an item is clicked.</summary>
+    [Parameter] public EventCallback<TItem> OnItemClick { get; set; }
+    /// <summary>Text shown when there are no items.</summary>
+    [Parameter] public string EmptyText { get; set; } = "No items to display";
+
+    private bool Clickable => OnItemClick.HasDelegate || SelectedItemChanged.HasDelegate;
+
+    private RenderFragment Content(TItem item) => ChildContent is not null ? ChildContent(item) : b => b.AddContent(0, item?.ToString());
+
+    private async Task Click(TItem item)
+    {
+        SelectedItem = item;
+        await SelectedItemChanged.InvokeAsync(item);
+        await OnItemClick.InvokeAsync(item);
+    }
+}

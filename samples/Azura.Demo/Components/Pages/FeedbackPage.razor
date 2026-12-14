@@ -1,0 +1,101 @@
+@page "/components/feedback"
+@inject INotificationService Notifications
+@inject IToastService Toasts
+<DemoPage Title="Feedback" Subtitle="AzMessageBar, notifications, toasts, AzTooltip, AzInfoBalloon, AzCallout, AzSpinner, AzProgressBar, AzShimmer" Icon="@AzIcons.Bell" Parent="All services">
+    <DemoSection Title="Message bar" Description="Info, success, warning and error bars; optionally dismissible and with actions." Code="@Snip.MessageBar">
+        <div class="az-stack">
+            <AzMessageBar>Your subscription is in a trial period that ends in 12 days.</AzMessageBar>
+            <AzMessageBar Severity="AzSeverity.Success" Dismissible="true">The deployment completed successfully.</AzMessageBar>
+            <AzMessageBar Severity="AzSeverity.Warning" Title="Heads up." Dismissible="true">
+                <ChildContent>The certificate expires in 7 days.</ChildContent>
+                <Actions><AzLink OnClick="@(() => Toasts.Show("Renewal started", null, AzStatusKind.Info))">Renew now</AzLink><AzLink>Remind me later</AzLink></Actions>
+            </AzMessageBar>
+            <AzMessageBar Severity="AzSeverity.Error" Title="Deployment failed.">The resource name is already taken. Choose a different name and try again.</AzMessageBar>
+        </div>
+    </DemoSection>
+
+    <DemoSection Title="Notifications and toasts" Description="INotificationService tracks operations (in progress with a progress bar, succeeded, failed) with timestamps; the bell in the top bar shows the unread count and opens AzNotificationPanel with 'Dismiss all'. IToastService shows transient toasts." Code="@Snip.Notifications" Language="csharp">
+        <div class="az-row">
+            <AzButton Appearance="AzButtonAppearance.Primary" OnClick="() => Simulate(true)">Start a deployment</AzButton>
+            <AzButton OnClick="() => Simulate(false)">Start a failing deployment</AzButton>
+            <AzButton OnClick="@(() => Notifications.Add("Cost alert", "Spending reached 80% of the monthly budget.", AzNotificationStatus.Warning))">Add a warning</AzButton>
+            <AzButton OnClick="@(() => Toasts.Show("Saved", "Your changes were saved.", AzStatusKind.Success))">Toast only</AzButton>
+            <AzButton OnClick="@(() => Toasts.Show("Copy failed", "The clipboard is not available.", AzStatusKind.Error, 0))">Sticky error toast</AzButton>
+        </div>
+        <div class="demo-out">@Notifications.Notifications.Count notifications, @Notifications.UnreadCount unread. Open the bell in the top bar to see them.</div>
+    </DemoSection>
+
+    <DemoSection Title="Tooltip, info balloon and callout" Description="Tooltips appear on hover and keyboard focus. The info balloon and the callout are anchored popups that flip at the viewport edge; Escape closes them and returns focus." Code="@Snip.Tooltip">
+        <div class="az-row" style="gap:24px">
+            <AzTooltip Text="Restart the virtual machine"><AzButton Icon="@AzIcons.Refresh">Restart</AzButton></AzTooltip>
+            <AzTooltip Text="Shown below the target" Placement="AzPlacement.Bottom"><AzButton>Bottom</AzButton></AzTooltip>
+            <AzTooltip Placement="AzPlacement.Right">
+                <ChildContent><AzButton>Rich content</AzButton></ChildContent>
+                <Content><strong>Standard S1</strong><br />1 core, 1.75 GB memory</Content>
+            </AzTooltip>
+            <span>Redundancy <AzInfoBalloon Text="Zone-redundant storage copies your data across three availability zones." LinkText="Learn more" LinkHref="https://example.com" /></span>
+            <AzCallout @bind-Open="_callout" Title="Scale out" Placement="AzPlacement.TopStart">
+                <Trigger><AzButton>Show callout</AzButton></Trigger>
+                <ChildContent>Add instances automatically when CPU is above 70% for 10 minutes.</ChildContent>
+                <Footer>
+                    <AzButton Appearance="AzButtonAppearance.Primary" OnClick="() => _callout = false">Got it</AzButton>
+                    <AzLink Href="https://example.com" Target="_blank" External="true">Learn more</AzLink>
+                </Footer>
+            </AzCallout>
+        </div>
+    </DemoSection>
+
+    <DemoSection Title="Spinner, progress bar and shimmer" Code="@Snip.Progress">
+        <div class="demo-grid2">
+            <div class="az-stack">
+                <div class="az-row" style="gap:24px"><AzSpinner /><AzSpinner Size="14" Label="Loading resources..." /><AzSpinner Size="32" Label="Deploying" LabelBelow="true" /></div>
+                <AzProgressBar Value="_progress" Label="Uploading" Description="@($"{_progress:P0} complete")" />
+                <AzProgressBar Value="1" Severity="AzSeverity.Success" Label="Completed" />
+                <AzProgressBar Value="0.35" Severity="AzSeverity.Error" Label="Failed" Description="The connection was lost." />
+                <AzProgressBar Label="Indeterminate" />
+                <div class="az-row"><AzButton OnClick="RunProgress">Run</AzButton></div>
+            </div>
+            <div class="az-stack">
+                <div class="az-row"><AzShimmer Circle="true" Width="40px" Height="40px" /><div style="flex:1"><AzShimmer Lines="2" /></div></div>
+                <AzShimmer Height="80px" />
+                <AzShimmer Lines="3" />
+            </div>
+        </div>
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private bool _callout;
+    private double _progress = 0.6;
+    private int _count;
+
+    private async Task Simulate(bool succeed)
+    {
+        var name = $"app-orders-{++_count:00}";
+        var notification = Notifications.Add("Deployment in progress", $"Deploying {name} to resource group rg-web-prod.", AzNotificationStatus.InProgress);
+        StateHasChanged();
+        for (var i = 1; i <= 10; i++)
+        {
+            await Task.Delay(900);
+            if (!succeed && i == 5)
+            {
+                Notifications.Update(notification, AzNotificationStatus.Failed, "Deployment failed", $"Deployment of {name} failed: the plan has no capacity left.");
+                StateHasChanged();
+                return;
+            }
+            Notifications.Update(notification, progress: i / 10.0);
+        }
+        Notifications.Update(notification, AzNotificationStatus.Succeeded, "Deployment succeeded", $"Deployment of {name} to resource group rg-web-prod was successful.");
+        StateHasChanged();
+    }
+
+    private async Task RunProgress()
+    {
+        for (var i = 0; i <= 20; i++)
+        {
+            _progress = i / 20.0;
+            StateHasChanged();
+            await Task.Delay(120);
+        }
+    }
+}

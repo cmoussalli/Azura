@@ -1,0 +1,14 @@
+.az-cal { padding: 8px; width: 236px; user-select: none; }
+.az-cal__head { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.az-cal__title { flex: 1; font-weight: 600; padding-left: 6px; }
+.az-cal__nav { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--az-radius); background: transparent; color: var(--az-fg-2); cursor: pointer; }
+.az-cal__nav:hover { background: var(--az-bg-hover); color: var(--az-fg); }
+.az-cal__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
+.az-cal__dow { text-align: center; font-size: var(--az-font-size-sm); color: var(--az-fg-2); line-height: 24px; }
+.az-cal__day { height: 28px; padding: 0; border: 0; border-radius: var(--az-radius); background: transparent; color: var(--az-fg); cursor: pointer; font-size: var(--az-font-size-sm); outline-offset: -2px; }
+.az-cal__day:hover { background: var(--az-bg-hover); }
+.az-cal__day--other { color: var(--az-fg-3); }
+.az-cal__day--today { box-shadow: inset 0 0 0 1px var(--az-accent); font-weight: 600; }
+.az-cal__day--selected, .az-cal__day--selected:hover { background: var(--az-primary-bg); color: var(--az-on-accent); }
+.az-cal__day:disabled { color: var(--az-fg-disabled); pointer-events: none; }
+.az-cal__foot { margin-top: 6px; text-align: right; }

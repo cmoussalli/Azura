@@ -1,0 +1,14 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<span class="@Cls("az-badge", $"az-badge--{Kind.Css()}", Outline ? "az-badge--outline" : null)" style="@Style" @attributes="AdditionalAttributes">@Text@ChildContent</span>
+
+@code {
+    /// <summary>Badge text.</summary>
+    [Parameter] public string? Text { get; set; }
+    /// <summary>Colour.</summary>
+    [Parameter] public AzStatusKind Kind { get; set; } = AzStatusKind.Info;
+    /// <summary>Outlined instead of filled.</summary>
+    [Parameter] public bool Outline { get; set; }
+    /// <summary>Badge content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

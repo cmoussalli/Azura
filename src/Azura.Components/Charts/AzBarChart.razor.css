@@ -1,0 +1,10 @@
+.az-bars { min-width: 0; }
+.az-bars__svg { display: block; width: 100%; }
+.az-bars__grid { stroke: var(--az-border); stroke-width: 1; }
+.az-bars__tick { fill: var(--az-fg-2); font-size: 11px; font-family: var(--az-font); }
+.az-bars--h { display: flex; flex-direction: column; gap: 6px; }
+.az-bars__row { display: grid; grid-template-columns: minmax(60px, 30%) 1fr auto; gap: 8px; align-items: center; }
+.az-bars__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.az-bars__track { height: 12px; background: var(--az-bg-subtle); border-radius: 2px; overflow: hidden; }
+.az-bars__bar { display: block; height: 100%; border-radius: 2px; }
+.az-bars__value { min-width: 36px; text-align: right; color: var(--az-fg-2); font-variant-numeric: tabular-nums; }

@@ -1,0 +1,9 @@
+.az-fpill { display: inline-flex; align-items: stretch; height: 24px; border: 1px solid var(--az-accent); border-radius: 12px; background: var(--az-bg-selected); overflow: hidden; flex: none; }
+.az-fpill__main { display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; border: 0; background: transparent; color: var(--az-fg); font-size: var(--az-font-size); white-space: nowrap; cursor: pointer; outline-offset: -2px; }
+.az-fpill__main:hover, .az-fpill__remove:hover { background: var(--az-bg-selected-hover); }
+.az-fpill__value { font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.az-fpill__remove { display: inline-flex; align-items: center; justify-content: center; width: 22px; padding: 0 4px 0 0; border: 0; background: transparent; color: var(--az-fg-2); cursor: pointer; outline-offset: -2px; }
+.az-fpill__editor { padding: 12px; min-width: 240px; max-width: 360px; }
+.az-fpill__title { font-weight: 600; margin-bottom: 8px; }
+.az-fpill__list { max-height: 260px; overflow: auto; border: 1px solid var(--az-border); }
+.az-fpill__foot { display: flex; gap: 8px; margin-top: 12px; }

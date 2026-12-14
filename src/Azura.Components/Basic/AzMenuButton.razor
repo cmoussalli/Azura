@@ -1,0 +1,44 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<span class="@Cls("az-menu-button")" style="display:inline-flex;@Style" @ref="_anchor">
+    <AzButton Appearance="Appearance" Text="@Text" Icon="@Icon" IconOnly="IconOnly" Size="Size" Disabled="Disabled" ShowChevron="ShowChevron" AriaLabel="@AriaLabel" Title="@Title"
+              aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")" OnClick="Toggle" @attributes="AdditionalAttributes" />
+</span>
+<AzPopup @bind-Open="_open" Anchor="_anchor" Placement="Placement" AutoFocus="true">
+    <CascadingValue Value="_context" IsFixed="true">
+        <AzMenu AriaLabel="@(AriaLabel ?? Text)">@ChildContent</AzMenu>
+    </CascadingValue>
+</AzPopup>
+
+@code {
+    private ElementReference _anchor;
+    private bool _open;
+    private AzMenuContext _context = default!;
+
+    /// <summary>Button text.</summary>
+    [Parameter] public string? Text { get; set; }
+    /// <summary>Button icon.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>Icon-only button.</summary>
+    [Parameter] public bool IconOnly { get; set; }
+    /// <summary>Button style.</summary>
+    [Parameter] public AzButtonAppearance Appearance { get; set; }
+    /// <summary>Button size.</summary>
+    [Parameter] public AzSize Size { get; set; } = AzSize.Medium;
+    /// <summary>Shows the chevron.</summary>
+    [Parameter] public bool ShowChevron { get; set; } = true;
+    /// <summary>Disables the button.</summary>
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>Accessible label.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+    /// <summary>Tooltip.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Menu placement.</summary>
+    [Parameter] public AzPlacement Placement { get; set; } = AzPlacement.BottomStart;
+    /// <summary>Menu items.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnInitialized() => _context = new AzMenuContext(() => { _open = false; return InvokeAsync(StateHasChanged); });
+
+    private void Toggle() => _open = !_open;
+}

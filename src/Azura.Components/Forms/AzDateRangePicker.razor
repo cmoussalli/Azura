@@ -1,0 +1,98 @@
+@namespace Azura.Components
+@inherits AzInputBase<AzDateRange>
+<div class="@Cls("az-range", Compact ? "az-range--compact" : "az-input-box", Disabled ? "az-input-box--disabled" : null)" style="@Style" @ref="_anchor">
+    <button type="button" id="@InputId" class="@(Compact ? "az-range__pill" : "az-picker-trigger")" aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")" aria-label="@(AriaLabel ?? "Time range")"
+            disabled="@(Disabled || ReadOnly)" @onclick="Toggle" @attributes="AdditionalAttributes">
+        <AzIcon Name="@AzIcons.Clock" Size="14" />
+        <span class="az-picker-trigger__text">@(Value?.Label ?? Placeholder ?? "Select a time range")</span>
+        @if (!Compact)
+        {
+            <AzIcon Name="@AzIcons.ChevronDown" Size="12" />
+        }
+    </button>
+</div>
+<AzPopup @bind-Open="_open" Anchor="_anchor" Role="dialog" AriaLabel="Time range" AutoFocus="true">
+    <div class="az-range__panel">
+        <div class="az-range__presets" role="radiogroup" aria-label="Time range" data-az-nav="vertical">
+            @foreach (var preset in Presets)
+            {
+                var on = !_custom && _preset == preset.Label;
+                <button type="button" role="radio" aria-checked="@(on ? "true" : "false")" class="az-range__preset @(on ? "az-range__preset--on" : null)" data-az-nav-item
+                        data-az-autofocus="@(on ? "" : null)" @onclick="() => { _custom = false; _preset = preset.Label; }">
+                    <span class="az-range__radio"></span>@preset.Label
+                </button>
+            }
+            @if (AllowCustom)
+            {
+                <button type="button" role="radio" aria-checked="@(_custom ? "true" : "false")" class="az-range__preset @(_custom ? "az-range__preset--on" : null)" data-az-nav-item @onclick="() => _custom = true">
+                    <span class="az-range__radio"></span>Custom
+                </button>
+            }
+        </div>
+        @if (_custom)
+        {
+            <div class="az-range__custom">
+                <AzFormField Label="Start">
+                    <div class="az-range__dt"><AzDatePicker @bind-Value="_startDate" AriaLabel="Start date" /><AzTimePicker @bind-Value="_startTime" AriaLabel="Start time" /></div>
+                </AzFormField>
+                <AzFormField Label="End" ValidationMessage="@_error">
+                    <div class="az-range__dt"><AzDatePicker @bind-Value="_endDate" AriaLabel="End date" /><AzTimePicker @bind-Value="_endTime" AriaLabel="End time" /></div>
+                </AzFormField>
+            </div>
+        }
+        <div class="az-range__foot">
+            <AzButton Appearance="AzButtonAppearance.Primary" OnClick="Apply">Apply</AzButton>
+            <AzButton OnClick="() => _open = false">Cancel</AzButton>
+        </div>
+    </div>
+</AzPopup>
+
+@code {
+    private ElementReference _anchor;
+    private bool _open, _custom;
+    private string? _preset, _error;
+    private DateOnly? _startDate, _endDate;
+    private TimeOnly? _startTime, _endTime;
+
+    /// <summary>The relative ranges offered.</summary>
+    [Parameter] public IReadOnlyList<AzDateRangePreset> Presets { get; set; } = AzDateRangePreset.Defaults;
+    /// <summary>Offers a custom start/end range.</summary>
+    [Parameter] public bool AllowCustom { get; set; } = true;
+    /// <summary>Renders as a compact pill (as used above charts) instead of an input box.</summary>
+    [Parameter] public bool Compact { get; set; }
+
+    private void Toggle()
+    {
+        _open = !_open;
+        if (!_open) return;
+        _error = null;
+        _custom = Value is not null && Value.Preset is null;
+        _preset = Value?.Preset;
+        var start = Value?.Start ?? DateTime.Now.AddDays(-1);
+        var end = Value?.End ?? DateTime.Now;
+        _startDate = DateOnly.FromDateTime(start); _startTime = TimeOnly.FromDateTime(start);
+        _endDate = DateOnly.FromDateTime(end); _endTime = TimeOnly.FromDateTime(end);
+    }
+
+    private async Task Apply()
+    {
+        if (_custom)
+        {
+            if (_startDate is null || _endDate is null) { _error = "Enter a start and end date."; return; }
+            var start = _startDate.Value.ToDateTime(_startTime ?? TimeOnly.MinValue);
+            var end = _endDate.Value.ToDateTime(_endTime ?? TimeOnly.MinValue);
+            if (end <= start) { _error = "The end must be after the start."; return; }
+            _open = false;
+            await SetValueAsync(new AzDateRange(start, end));
+        }
+        else if (Presets.FirstOrDefault(p => p.Label == _preset) is { } preset)
+        {
+            _open = false;
+            await SetValueAsync(AzDateRange.Last(preset.Duration, preset.Label));
+        }
+        else
+        {
+            _open = false;
+        }
+    }
+}

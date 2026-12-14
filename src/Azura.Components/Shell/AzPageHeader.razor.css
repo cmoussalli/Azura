@@ -1,0 +1,10 @@
+.az-phead { display: flex; align-items: flex-start; gap: 12px; padding: 4px 0 12px; }
+.az-phead__icon { display: inline-flex; flex: none; padding-top: 2px; color: var(--az-accent); }
+.az-phead__titles { flex: 1; min-width: 0; }
+.az-phead__row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.az-phead__title { font-size: 24px; line-height: 32px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 8px; }
+.az-phead__subtitle { color: var(--az-fg-2); font-size: var(--az-font-size-sm); }
+.az-phead__actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.az-phead__btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--az-radius); background: transparent; color: var(--az-fg-2); cursor: pointer; }
+.az-phead__btn:hover { background: var(--az-bg-hover); color: var(--az-fg); }
+.az-phead__btn--fav { color: #f2c811; }

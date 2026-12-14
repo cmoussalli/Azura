@@ -1,0 +1,68 @@
+@page "/components/lists"
+<DemoPage Title="Lists and trees" Subtitle="AzTreeView, AzList, AzPropertyList, AzTagList, AzTagEditor" Icon="@AzIcons.Folder" Parent="All services">
+    <DemoSection Title="Tree view" Description="Icons, tri-state checkboxes and lazy loading: 'Archive' loads its children the first time it is expanded. Up/Down move between nodes, Left/Right collapse and expand." Code="@Snip.Tree" Language="csharp">
+        <div class="demo-grid2">
+            <div>
+                <AzTreeView Nodes="_nodes" ShowCheckboxes="true" LoadChildren="LoadAsync" @bind-SelectedNode="_node" OnCheckedChanged="_ => StateHasChanged()" AriaLabel="Scopes" />
+            </div>
+            <div class="demo-out">
+                <div>Selected: @(_node?.Text ?? "none")</div>
+                <div>Checked: @string.Join(", ", Checked(_nodes))</div>
+            </div>
+        </div>
+    </DemoSection>
+
+    <DemoSection Title="List and property list" Description="A simple templated list with optional selection, and a key/value list with links and copy buttons." Code="@Snip.Lists">
+        <div class="demo-grid2">
+            <AzList TItem="Resource" Items="DemoData.Resources.Take(6)" @bind-SelectedItem="_resource" Context="r">
+                <ResourceIcon Resource="r" /><span style="flex:1">@r.Name</span><AzStatus Kind="r.StatusKind" Text="@r.Status" />
+            </AzList>
+            <AzPropertyList LabelWidth="130px">
+                @if (_resource is not null)
+                {
+                    <AzProperty Label="Name" Value="@_resource.Name" Copyable="true" />
+                    <AzProperty Label="Type" Value="@_resource.Type" />
+                    <AzProperty Label="Resource group" Value="@_resource.ResourceGroup" Href="resources" />
+                    <AzProperty Label="Location" Value="@_resource.Location" />
+                    <AzProperty Label="Resource ID" Value="@_resource.Id" Copyable="true" />
+                    <AzProperty Label="Tags"><AzTagList Tags="_resource.Tags" /></AzProperty>
+                }
+                else
+                {
+                    <AzProperty Label="Selection" Value="Select a resource in the list." />
+                }
+            </AzPropertyList>
+        </div>
+    </DemoSection>
+
+    <DemoSection Title="Tag list and tag editor" Description="Tags as pills, and an editor with name : value rows, suggestions, add/remove and validation (required name, length limits, forbidden characters, duplicates)." Code="@Snip.Tags">
+        <AzTagList Tags="_tags" MaxVisible="3" OnRemove="t => _tags = _tags.Where(x => x != t).ToList()" />
+        <div style="height:16px"></div>
+        <AzTagEditor @bind-Tags="_tags" NameSuggestions="@(new[] { "env", "owner", "cost-center", "project", "team" })" ValueSuggestions="@(new[] { "prod", "dev", "test" })" OnValidityChanged="v => _valid = v" />
+        <div class="demo-out">@_tags.Count tags · Valid: @_valid</div>
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private readonly List<AzTreeNode> _nodes =
+    [
+        new("Production", AzIcons.Key,
+            new AzTreeNode("rg-web-prod", AzIcons.Cube, new AzTreeNode("app-orders-prod", AzIcons.Globe), new AzTreeNode("app-catalog-prod", AzIcons.Globe)),
+            new AzTreeNode("rg-data-prod", AzIcons.Cube, new AzTreeNode("sql-orders-prod", AzIcons.Database), new AzTreeNode("st-media-prod", AzIcons.Database))) { Expanded = true },
+        new("Development", AzIcons.Key, new AzTreeNode("rg-dev", AzIcons.Cube, new AzTreeNode("vm-portal-dev", AzIcons.Monitor))),
+        new("Archive", AzIcons.Folder) { HasChildren = true }
+    ];
+    private AzTreeNode? _node;
+    private Resource? _resource = DemoData.Resources[0];
+    private IList<AzTag> _tags = [new AzTag("env", "prod"), new AzTag("owner", "commerce"), new AzTag("cost-center", "1200"), new AzTag("project", "orders")];
+    private bool _valid = true;
+
+    private static async Task<IEnumerable<AzTreeNode>> LoadAsync(AzTreeNode node)
+    {
+        await Task.Delay(700);
+        return [new AzTreeNode($"{node.Text} 2025", AzIcons.Folder) { HasChildren = node.Text.Length < 20 }, new AzTreeNode($"{node.Text} 2024", AzIcons.Folder), new AzTreeNode("readme.md", AzIcons.Document)];
+    }
+
+    private static IEnumerable<string> Checked(IEnumerable<AzTreeNode> nodes)
+        => nodes.SelectMany(n => n.Children.Count == 0 ? (n.Checked == true ? new[] { n.Text } : Array.Empty<string>()) : Checked(n.Children));
+}

@@ -1,0 +1,9 @@
+.az-tooltip { position: relative; display: inline-flex; }
+.az-tooltip__target { display: inline-flex; }
+.az-tooltip__bubble { position: absolute; z-index: 1100; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: 280px; padding: 5px 8px; background: var(--az-surface); color: var(--az-fg); border: 1px solid var(--az-border-2); border-radius: var(--az-radius); box-shadow: var(--az-shadow-2); font-size: var(--az-font-size-sm); font-weight: 400; line-height: 16px; white-space: normal; visibility: hidden; opacity: 0; transition: opacity .1s .25s, visibility 0s .25s; pointer-events: none; }
+.az-tooltip:hover .az-tooltip__bubble, .az-tooltip:focus-within .az-tooltip__bubble { visibility: visible; opacity: 1; }
+.az-tooltip--bottom .az-tooltip__bubble, .az-tooltip--bottomstart .az-tooltip__bubble, .az-tooltip--bottomend .az-tooltip__bubble { bottom: auto; top: calc(100% + 6px); }
+.az-tooltip--bottomstart .az-tooltip__bubble, .az-tooltip--topstart .az-tooltip__bubble { left: 0; transform: none; }
+.az-tooltip--bottomend .az-tooltip__bubble, .az-tooltip--topend .az-tooltip__bubble { left: auto; right: 0; transform: none; }
+.az-tooltip--right .az-tooltip__bubble, .az-tooltip--rightstart .az-tooltip__bubble { left: calc(100% + 6px); bottom: auto; top: 50%; transform: translateY(-50%); }
+.az-tooltip--left .az-tooltip__bubble, .az-tooltip--leftstart .az-tooltip__bubble { left: auto; right: calc(100% + 6px); bottom: auto; top: 50%; transform: translateY(-50%); }

@@ -1,0 +1,42 @@
+@namespace Azura.Components
+@inherits AzInputBase<string>
+<div class="@Cls("az-input-box az-search", Disabled ? "az-input-box--disabled" : null)" style="@Style" role="search">
+    <span class="az-input-box__affix"><AzIcon Name="@AzIcons.Search" Size="14" /></span>
+    <input id="@InputId" type="text" value="@Value" placeholder="@(Placeholder ?? "Search")" disabled="@Disabled" aria-label="@(AriaLabel ?? Placeholder ?? "Search")" autocomplete="off"
+           @oninput="OnInput" @onkeydown="OnKey" @attributes="AdditionalAttributes" />
+    @if (!string.IsNullOrEmpty(Value) && !Disabled)
+    {
+        <button type="button" class="az-input-box__btn" aria-label="Clear search" @onclick="Clear"><AzIcon Name="@AzIcons.Close" Size="12" /></button>
+    }
+</div>
+
+@code {
+    private CancellationTokenSource? _cts;
+
+    /// <summary>Delay in milliseconds before <c>ValueChanged</c> is raised while typing.</summary>
+    [Parameter] public int DebounceMs { get; set; }
+    /// <summary>Raised when Enter is pressed.</summary>
+    [Parameter] public EventCallback<string> OnSearch { get; set; }
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        var text = (string?)e.Value;
+        if (DebounceMs <= 0) { await SetValueAsync(text); return; }
+        _cts?.Cancel();
+        var cts = _cts = new CancellationTokenSource();
+        try { await Task.Delay(DebounceMs, cts.Token); } catch (TaskCanceledException) { return; }
+        await SetValueAsync(text);
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await OnSearch.InvokeAsync(Value ?? "");
+    }
+
+    private async Task Clear()
+    {
+        _cts?.Cancel();
+        await SetValueAsync("");
+        await OnSearch.InvokeAsync("");
+    }
+}

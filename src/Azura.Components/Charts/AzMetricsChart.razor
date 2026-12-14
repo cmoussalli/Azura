@@ -1,0 +1,56 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<section class="@Cls("az-metrics")" style="@Style" aria-label="@Title" @attributes="AdditionalAttributes">
+    <div class="az-metrics__head">
+        <h3 class="az-metrics__title">@Title</h3>
+        <span class="az-metrics__spacer"></span>
+        @Toolbar
+        @if (ShowRange)
+        {
+            <AzDateRangePicker Compact="true" Value="Range" ValueChanged="SetRange" />
+        }
+    </div>
+    @if (Loading)
+    {
+        <AzShimmer Height="200px" />
+    }
+    else if (Series.Count == 0 || Series.All(s => s.Points.Count == 0))
+    {
+        <div class="az-metrics__empty">No data to display for the selected time range.</div>
+    }
+    else
+    {
+        <AzLineChart Series="Series" Area="Area" Unit="@Unit" Aggregation="@Aggregation" Height="Height" AriaLabel="@Title" />
+    }
+</section>
+
+@code {
+    /// <summary>Chart title, e.g. "CPU (average)".</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>The series to plot.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<AzChartSeries> Series { get; set; } = [];
+    /// <summary>The selected time range.</summary>
+    [Parameter] public AzDateRange? Range { get; set; }
+    /// <summary>Raised when the user picks another time range; reload the series in response.</summary>
+    [Parameter] public EventCallback<AzDateRange> RangeChanged { get; set; }
+    /// <summary>Shows the time range picker.</summary>
+    [Parameter] public bool ShowRange { get; set; } = true;
+    /// <summary>Fills the area under the lines.</summary>
+    [Parameter] public bool Area { get; set; }
+    /// <summary>Unit appended to values.</summary>
+    [Parameter] public string? Unit { get; set; }
+    /// <summary>Legend aggregation: avg, sum, min, max or last.</summary>
+    [Parameter] public string Aggregation { get; set; } = "avg";
+    /// <summary>Height of the drawing in SVG units.</summary>
+    [Parameter] public int Height { get; set; } = 240;
+    /// <summary>Shows a loading placeholder.</summary>
+    [Parameter] public bool Loading { get; set; }
+    /// <summary>Extra header content.</summary>
+    [Parameter] public RenderFragment? Toolbar { get; set; }
+
+    private async Task SetRange(AzDateRange? range)
+    {
+        Range = range;
+        if (range is not null) await RangeChanged.InvokeAsync(range);
+    }
+}

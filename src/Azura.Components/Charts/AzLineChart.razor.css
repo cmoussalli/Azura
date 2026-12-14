@@ -1,0 +1,12 @@
+.az-chart { min-width: 0; }
+.az-chart__svg { display: block; width: 100%; overflow: visible; }
+.az-chart__grid { stroke: var(--az-border); stroke-width: 1; }
+.az-chart__tick { fill: var(--az-fg-2); font-size: 11px; font-family: var(--az-font); }
+.az-chart__pt { opacity: 0; }
+.az-chart__pt:hover { opacity: 1; }
+.az-chart__legend { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; margin: 8px 0 0; padding: 0 0 0 44px; }
+.az-chart__key { display: grid; grid-template-columns: 4px auto; column-gap: 8px; align-items: center; padding: 2px 6px 2px 0; border: 0; background: transparent; color: var(--az-fg); text-align: left; cursor: pointer; }
+.az-chart__key--off { opacity: .45; }
+.az-chart__swatch { grid-row: span 2; width: 4px; height: 100%; min-height: 30px; border-radius: 2px; }
+.az-chart__name { font-size: var(--az-font-size-sm); color: var(--az-fg-2); }
+.az-chart__value { font-size: 18px; line-height: 22px; font-weight: 600; }

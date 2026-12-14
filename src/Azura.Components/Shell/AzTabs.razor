@@ -1,0 +1,120 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IAsyncDisposable
+@inject AzuraJs Js
+<CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+<AzDefer>
+    <div class="@Cls("az-tabs")" style="@Style" @attributes="AdditionalAttributes">
+        <div @ref="_el" class="az-tabs__list" role="tablist" aria-label="@AriaLabel" data-az-nav="horizontal">
+            @for (var i = 0; i < _tabs.Count; i++)
+            {
+                var tab = _tabs[i];
+                var active = tab == Active;
+                <button type="button" role="tab" id="@($"{_id}-t-{i}")" class="az-tabs__tab @(active ? "az-tabs__tab--active" : null) @(i >= _visible ? "az-ov-hidden" : null)" aria-selected="@(active ? "true" : "false")"
+                        aria-controls="@($"{_id}-panel")" tabindex="@(active ? 0 : -1)" disabled="@tab.Disabled" data-az-ov data-az-nav-item @onclick="() => Activate(tab)">
+                    @if (tab.Icon is not null)
+                    {
+                        <AzIcon Name="@tab.Icon" />
+                    }
+                    <span>@tab.Title</span>
+                    @if (tab.Count is not null)
+                    {
+                        <span class="az-tabs__count">(@tab.Count)</span>
+                    }
+                    @if (tab.HasError)
+                    {
+                        <span class="az-tabs__dot" role="img" aria-label="Has errors"></span>
+                    }
+                </button>
+            }
+            @if (_visible < _tabs.Count)
+            {
+                <span class="az-tabs__more" data-az-ov-more @ref="_moreEl">
+                    <button type="button" class="az-tabs__tab" aria-label="More tabs" title="More tabs" aria-haspopup="menu" aria-expanded="@(_moreOpen ? "true" : "false")" @onclick="() => _moreOpen = !_moreOpen"><AzIcon Name="@AzIcons.More" /></button>
+                </span>
+                <AzPopup @bind-Open="_moreOpen" Anchor="_moreEl" AutoFocus="true" Placement="AzPlacement.BottomEnd">
+                    <CascadingValue Value="_moreContext" IsFixed="true">
+                        <AzMenu AriaLabel="More tabs">
+                            @foreach (var tab in _tabs.Skip(_visible))
+                            {
+                                var t = tab;
+                                <AzMenuItem Text="@t.Title" Icon="@t.Icon" Disabled="t.Disabled" Checked="@(t == Active ? true : null)" OnClick="() => Activate(t)" />
+                            }
+                        </AzMenu>
+                    </CascadingValue>
+                </AzPopup>
+            }
+        </div>
+        @if (KeepAlive)
+        {
+            @foreach (var tab in _tabs)
+            {
+                <div class="az-tabs__panel" role="tabpanel" hidden="@(tab != Active)" aria-label="@tab.Title">@tab.ChildContent</div>
+            }
+        }
+        else if (Active is { } current)
+        {
+            <div class="az-tabs__panel" role="tabpanel" id="@($"{_id}-panel")" aria-label="@current.Title" @key="current">@current.ChildContent</div>
+        }
+    </div>
+</AzDefer>
+
+@code {
+    private readonly List<AzTab> _tabs = [];
+    private readonly string _id = NewId("az-tabs");
+    private ElementReference _el, _moreEl;
+    private int _visible = int.MaxValue;
+    private bool _moreOpen, _observing;
+    private AzMenuContext _moreContext = default!;
+    private DotNetObjectReference<AzTabs>? _ref;
+
+    /// <summary>Key of the active tab. Defaults to the first tab.</summary>
+    [Parameter] public string? ActiveKey { get; set; }
+    /// <summary>Raised when another tab is activated.</summary>
+    [Parameter] public EventCallback<string> ActiveKeyChanged { get; set; }
+    /// <summary>Keeps the content of inactive tabs rendered (hidden) so their state survives.</summary>
+    [Parameter] public bool KeepAlive { get; set; }
+    /// <summary>Accessible label of the tab list.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+    /// <summary>The tabs (<c>AzTab</c>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private AzTab? Active => _tabs.FirstOrDefault(t => t.EffectiveKey == ActiveKey) ?? _tabs.FirstOrDefault(t => !t.Disabled);
+
+    protected override void OnInitialized() => _moreContext = new AzMenuContext(() => { _moreOpen = false; return InvokeAsync(StateHasChanged); });
+
+    internal void Add(AzTab tab) => _tabs.Add(tab);
+    internal void Remove(AzTab tab) => _tabs.Remove(tab);
+
+    private async Task Activate(AzTab tab)
+    {
+        ActiveKey = tab.EffectiveKey;
+        await ActiveKeyChanged.InvokeAsync(ActiveKey);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_observing) return;
+        _observing = true;
+        _ref = DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("observeOverflow", _key, _el, _ref);
+    }
+
+    private string _key => _id;
+
+    /// <summary>Called from script with the number of tabs that fit.</summary>
+    [JSInvokable]
+    public void SetVisibleCount(int count)
+    {
+        if (_visible == count) return;
+        _visible = count;
+        _moreOpen = false;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_observing) await Js.InvokeVoidAsync("unobserve", _key);
+        _ref?.Dispose();
+    }
+}

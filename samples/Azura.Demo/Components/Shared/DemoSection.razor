@@ -1,0 +1,43 @@
+<section class="demo-section">
+    <h2>@Title</h2>
+    @if (Description is not null)
+    {
+        <p>@Description</p>
+    }
+    @if (ChildContent is not null)
+    {
+        <div class="demo-example @(Flush ? "demo-example--flush" : null)">@ChildContent</div>
+    }
+    @if (Code is not null)
+    {
+        <AzCodeViewer Code="@Code" Language="@Language" Title="Usage" MaxHeight="260px" ShowLineNumbers="false" Collapsible="true" />
+    }
+    @if (_params.Count > 0)
+    {
+        <table class="demo-params">
+            <thead><tr><th scope="col">Parameter</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+            <tbody>
+                @foreach (var p in _params)
+                {
+                    <tr><td><code>@p[0]</code></td><td><code>@p[1]</code></td><td>@p[2]</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    private List<string[]> _params = [];
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? Code { get; set; }
+    [Parameter] public string Language { get; set; } = "razor";
+    /// <summary>Lines of "Name|Type|Description".</summary>
+    [Parameter] public string? Params { get; set; }
+    [Parameter] public bool Flush { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnParametersSet()
+        => _params = (Params ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(l => System.Net.WebUtility.HtmlDecode(l).Split('|', 3)).Where(p => p.Length == 3).ToList();
+}

@@ -1,0 +1,91 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<div class="@Cls("az-phead")" style="@Style" @attributes="AdditionalAttributes">
+    @if (IconContent is not null || Icon is not null)
+    {
+        <div class="az-phead__icon">
+            @if (IconContent is not null)
+            {
+                @IconContent
+            }
+            else
+            {
+                <AzIcon Name="@Icon" Size="28" />
+            }
+        </div>
+    }
+    <div class="az-phead__titles">
+        <div class="az-phead__row">
+            <h1 class="az-phead__title">@Title</h1>
+            @if (ShowPin)
+            {
+                <button type="button" class="az-phead__btn" aria-pressed="@(Pinned ? "true" : "false")" aria-label="@(Pinned ? "Unpin from dashboard" : "Pin to dashboard")" title="@(Pinned ? "Unpin from dashboard" : "Pin to dashboard")" @onclick="TogglePin">
+                    <AzIcon Name="@(Pinned ? AzIcons.PinFilled : AzIcons.Pin)" />
+                </button>
+            }
+            @if (ShowFavorite)
+            {
+                <button type="button" class="az-phead__btn @(Favorite ? "az-phead__btn--fav" : null)" aria-pressed="@(Favorite ? "true" : "false")" aria-label="@(Favorite ? "Remove from favorites" : "Add to favorites")" title="@(Favorite ? "Remove from favorites" : "Add to favorites")" @onclick="ToggleFavorite">
+                    <AzIcon Name="@(Favorite ? AzIcons.StarFilled : AzIcons.Star)" />
+                </button>
+            }
+            @if (MenuContent is not null)
+            {
+                <AzMenuButton IconOnly="true" Icon="@AzIcons.More" Appearance="AzButtonAppearance.Subtle" ShowChevron="false" AriaLabel="More actions" Title="More actions">@MenuContent</AzMenuButton>
+            }
+        </div>
+        @if (Subtitle is not null)
+        {
+            <div class="az-phead__subtitle">@Subtitle</div>
+        }
+    </div>
+    @if (Actions is not null)
+    {
+        <div class="az-phead__actions">@Actions</div>
+    }
+    @if (OnClose.HasDelegate)
+    {
+        <button type="button" class="az-phead__btn" aria-label="Close" title="Close" @onclick="OnClose"><AzIcon Name="@AzIcons.Close" /></button>
+    }
+</div>
+
+@code {
+    /// <summary>Page or resource name.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Resource type or other secondary text.</summary>
+    [Parameter] public string? Subtitle { get; set; }
+    /// <summary>Icon name.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>Custom icon content.</summary>
+    [Parameter] public RenderFragment? IconContent { get; set; }
+    /// <summary>Shows the pin button.</summary>
+    [Parameter] public bool ShowPin { get; set; }
+    /// <summary>Whether the page is pinned.</summary>
+    [Parameter] public bool Pinned { get; set; }
+    /// <summary>Raised when the pin is toggled.</summary>
+    [Parameter] public EventCallback<bool> PinnedChanged { get; set; }
+    /// <summary>Shows the favorite star.</summary>
+    [Parameter] public bool ShowFavorite { get; set; }
+    /// <summary>Whether the page is a favorite.</summary>
+    [Parameter] public bool Favorite { get; set; }
+    /// <summary>Raised when the star is toggled.</summary>
+    [Parameter] public EventCallback<bool> FavoriteChanged { get; set; }
+    /// <summary>Menu items for the "..." button.</summary>
+    [Parameter] public RenderFragment? MenuContent { get; set; }
+    /// <summary>Content at the right (buttons).</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+    /// <summary>When set, a close button is shown.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private async Task TogglePin()
+    {
+        Pinned = !Pinned;
+        await PinnedChanged.InvokeAsync(Pinned);
+    }
+
+    private async Task ToggleFavorite()
+    {
+        Favorite = !Favorite;
+        await FavoriteChanged.InvokeAsync(Favorite);
+    }
+}

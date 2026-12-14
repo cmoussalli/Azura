@@ -1,0 +1,107 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IDisposable
+@inject NavigationManager Nav
+<div class="@Cls("az-nav-item", _active ? "az-nav-item--active" : null, Collapsed ? "az-nav-item--collapsed" : null)" style="@Style">
+    @if (Href is not null)
+    {
+        <a class="az-nav-item__link" href="@Href" title="@(Collapsed ? Text : null)" aria-current="@(_active ? "page" : null)" @onclick="Click" @attributes="AdditionalAttributes">@Inner</a>
+    }
+    else
+    {
+        <button type="button" class="az-nav-item__link" title="@(Collapsed ? Text : null)" @onclick="Click" @attributes="AdditionalAttributes">@Inner</button>
+    }
+    @if (ShowFavorite && !Collapsed)
+    {
+        <button type="button" class="az-nav-item__star @(Favorite ? "az-nav-item__star--on" : null)" aria-pressed="@(Favorite ? "true" : "false")"
+                aria-label="@(Favorite ? $"Remove {Text} from favorites" : $"Add {Text} to favorites")" title="@(Favorite ? "Remove from favorites" : "Add to favorites")" @onclick="ToggleFavorite">
+            <AzIcon Name="@(Favorite ? AzIcons.StarFilled : AzIcons.Star)" Size="14" />
+        </button>
+    }
+</div>
+
+@code {
+    private bool _active;
+
+    [CascadingParameter] private AzPortalMenuState? Menu { get; set; }
+
+    /// <summary>Item text.</summary>
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    /// <summary>Icon name.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>CSS colour of the icon.</summary>
+    [Parameter] public string? IconColor { get; set; }
+    /// <summary>Custom icon content.</summary>
+    [Parameter] public RenderFragment? IconContent { get; set; }
+    /// <summary>Address to navigate to.</summary>
+    [Parameter] public string? Href { get; set; }
+    /// <summary>How the current address is matched to mark the item active.</summary>
+    [Parameter] public NavLinkMatch Match { get; set; } = NavLinkMatch.Prefix;
+    /// <summary>Shows the favorite star.</summary>
+    [Parameter] public bool ShowFavorite { get; set; }
+    /// <summary>Whether the item is a favorite.</summary>
+    [Parameter] public bool Favorite { get; set; }
+    /// <summary>Raised when the star is toggled.</summary>
+    [Parameter] public EventCallback<bool> FavoriteChanged { get; set; }
+    /// <summary>Raised when the item is clicked.</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    private bool Collapsed => Menu?.Collapsed == true;
+
+    private RenderFragment Inner => @<text>
+        <span class="az-nav-item__icon">
+            @if (IconContent is not null)
+            {
+                @IconContent
+            }
+            else if (Icon is not null)
+            {
+                <AzIcon Name="@Icon" Size="18" Color="@IconColor" />
+            }
+        </span>
+        @if (!Collapsed)
+        {
+            <span class="az-nav-item__text">@Text</span>
+        }
+        else
+        {
+            <span class="az-sr-only">@Text</span>
+        }
+    </text>;
+
+    protected override void OnInitialized() => Nav.LocationChanged += LocationChanged;
+
+    protected override void OnParametersSet() => _active = IsActive();
+
+    private bool IsActive()
+    {
+        if (Href is null) return false;
+        var current = "/" + Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Trim('/');
+        var target = "/" + Href.Split('?', '#')[0].Trim('/');
+        return Match == NavLinkMatch.All || target == "/"
+            ? string.Equals(current, target, StringComparison.OrdinalIgnoreCase)
+            : current.Equals(target, StringComparison.OrdinalIgnoreCase) || current.StartsWith(target + "/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void LocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        var active = IsActive();
+        if (active == _active) return;
+        _active = active;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task Click()
+    {
+        await OnClick.InvokeAsync();
+        if (Menu is not null) await Menu.ItemInvoked();
+    }
+
+    private async Task ToggleFavorite()
+    {
+        Favorite = !Favorite;
+        await FavoriteChanged.InvokeAsync(Favorite);
+    }
+
+    public void Dispose() => Nav.LocationChanged -= LocationChanged;
+}

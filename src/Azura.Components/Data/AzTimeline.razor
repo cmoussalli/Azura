@@ -1,0 +1,64 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<ol class="@Cls("az-timeline")" style="@Style" @attributes="AdditionalAttributes">
+    @foreach (var entry in Items)
+    {
+        <li class="az-timeline__item az-timeline__item--@entry.Status.Css()">
+            <span class="az-timeline__marker" aria-hidden="true">
+                @if (entry.Status == AzStatusKind.InProgress)
+                {
+                    <span class="az-timeline__spin"></span>
+                }
+                else
+                {
+                    <AzIcon Name="@Icon(entry.Status)" Size="14" />
+                }
+            </span>
+            <div class="az-timeline__body">
+                @if (ChildContent is not null)
+                {
+                    @ChildContent(entry)
+                }
+                else
+                {
+                    <div class="az-timeline__title">
+                        @if (entry.Href is not null)
+                        {
+                            <AzLink Href="@entry.Href">@entry.Title</AzLink>
+                        }
+                        else
+                        {
+                            @entry.Title
+                        }
+                    </div>
+                    @if (entry.Description is not null)
+                    {
+                        <div class="az-timeline__desc">@entry.Description</div>
+                    }
+                    <div class="az-timeline__meta">
+                        <span title="@entry.Timestamp.ToString("F")">@(RelativeTime ? AzFormat.Relative(entry.Timestamp) : entry.Timestamp.ToString("g"))</span>
+                        @if (entry.User is not null)
+                        {
+                            <span> · @entry.User</span>
+                        }
+                    </div>
+                }
+            </div>
+        </li>
+    }
+</ol>
+
+@code {
+    /// <summary>The entries, newest first.</summary>
+    [Parameter, EditorRequired] public IEnumerable<AzTimelineEntry> Items { get; set; } = [];
+    /// <summary>Shows times as "5 minutes ago" instead of a date.</summary>
+    [Parameter] public bool RelativeTime { get; set; } = true;
+    /// <summary>Custom entry template.</summary>
+    [Parameter] public RenderFragment<AzTimelineEntry>? ChildContent { get; set; }
+
+    private static string Icon(AzStatusKind status) => status switch
+    {
+        AzStatusKind.Success => AzIcons.Success, AzStatusKind.Warning => AzIcons.Warning, AzStatusKind.Error => AzIcons.Error,
+        AzStatusKind.Neutral => AzIcons.CircleSmall, _ => AzIcons.Info
+    };
+}

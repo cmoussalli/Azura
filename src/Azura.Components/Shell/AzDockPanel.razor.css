@@ -1,0 +1,11 @@
+.az-dock { position: relative; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--az-bg); border-top: 1px solid var(--az-border-2); }
+.az-dock--min { height: auto !important; }
+.az-dock--max { height: 100% !important; }
+.az-dock__resize { position: absolute; left: 0; right: 0; top: -3px; height: 6px; z-index: 2; cursor: ns-resize; touch-action: none; }
+.az-dock__resize:hover, .az-dock__resize:focus-visible { background: var(--az-accent); outline: 0; }
+.az-dock__bar { display: flex; align-items: center; gap: 4px; flex: none; height: 32px; padding: 0 4px 0 12px; background: var(--az-bg-subtle); border-bottom: 1px solid var(--az-border); }
+.az-dock__title { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+.az-dock__tools { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; padding: 0 8px; }
+.az-dock__btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--az-radius); background: transparent; color: var(--az-fg-2); cursor: pointer; }
+.az-dock__btn:hover { background: var(--az-bg-hover); color: var(--az-fg); }
+.az-dock__body { flex: 1; min-height: 0; overflow: auto; }

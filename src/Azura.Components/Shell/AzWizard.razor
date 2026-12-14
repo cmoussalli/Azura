@@ -1,0 +1,121 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+<AzDefer>
+    <div class="@Cls("az-wizard")" style="@Style" @attributes="AdditionalAttributes">
+        <div class="az-wizard__tabs" role="tablist" aria-label="@AriaLabel" data-az-nav="horizontal">
+            @for (var i = 0; i < _steps.Count; i++)
+            {
+                var index = i;
+                var step = _steps[i];
+                <button type="button" role="tab" class="az-wizard__tab @(index == Index ? "az-wizard__tab--active" : null)" aria-selected="@(index == Index ? "true" : "false")" tabindex="@(index == Index ? 0 : -1)"
+                        data-az-nav-item @onclick="() => GoTo(index)">
+                    <span>@step.Title</span>
+                    @if (step.ShowError)
+                    {
+                        <span class="az-wizard__dot" role="img" aria-label="Has errors" title="This tab has errors"></span>
+                    }
+                </button>
+            }
+        </div>
+        <div class="az-wizard__body" role="tabpanel" aria-label="@Current?.Title">
+            @if (Current is { } current)
+            {
+                @if (current.IsReview)
+                {
+                    @if (AllValid)
+                    {
+                        <AzMessageBar Severity="AzSeverity.Success" Style="margin-bottom:16px">@ValidationPassedText</AzMessageBar>
+                    }
+                    else
+                    {
+                        <AzMessageBar Severity="AzSeverity.Error" Style="margin-bottom:16px">
+                            @ValidationFailedText
+                            @foreach (var bad in _steps.Where(s => s.ShowError))
+                            {
+                                var target = _steps.IndexOf(bad);
+                                <span>&nbsp;<AzLink OnClick="() => GoTo(target)">@bad.Title</AzLink></span>
+                            }
+                        </AzMessageBar>
+                    }
+                }
+                @* All steps stay rendered (inactive ones hidden) so their forms keep their state and validators. *@
+                @foreach (var step in _steps)
+                {
+                    <div @key="step" hidden="@(step != current)">@step.ChildContent</div>
+                }
+            }
+        </div>
+        <div class="az-wizard__footer">
+            @if (Current?.IsReview == true)
+            {
+                <AzButton Appearance="AzButtonAppearance.Primary" Disabled="@(!AllValid)" Loading="Busy" OnClick="Create">@CreateText</AzButton>
+            }
+            else
+            {
+                <AzButton Appearance="AzButtonAppearance.Primary" OnClick="() => GoTo(ReviewIndex)">@ReviewText</AzButton>
+            }
+            <AzButton Disabled="@(Index == 0)" OnClick="() => GoTo(Index - 1)">&lt; Previous</AzButton>
+            <AzButton Disabled="@(Index >= _steps.Count - 1)" OnClick="() => GoTo(Index + 1)">@(Index < _steps.Count - 1 ? $"Next : {_steps[Index + 1].Title} >" : "Next >")</AzButton>
+            @FooterContent
+        </div>
+    </div>
+</AzDefer>
+
+@code {
+    private readonly List<AzWizardStep> _steps = [];
+
+    /// <summary>Index of the active step.</summary>
+    [Parameter] public int ActiveIndex { get; set; }
+    /// <summary>Raised when the active step changes.</summary>
+    [Parameter] public EventCallback<int> ActiveIndexChanged { get; set; }
+    /// <summary>Text of the button that jumps to the review step.</summary>
+    [Parameter] public string ReviewText { get; set; } = "Review + create";
+    /// <summary>Text of the final button.</summary>
+    [Parameter] public string CreateText { get; set; } = "Create";
+    /// <summary>Message shown on the review step when every step is valid.</summary>
+    [Parameter] public string ValidationPassedText { get; set; } = "Validation passed.";
+    /// <summary>Message shown on the review step when a step is invalid.</summary>
+    [Parameter] public string ValidationFailedText { get; set; } = "Validation failed. Required information is missing or not valid. Check:";
+    /// <summary>Shows the final button as busy.</summary>
+    [Parameter] public bool Busy { get; set; }
+    /// <summary>Accessible label of the tab list.</summary>
+    [Parameter] public string AriaLabel { get; set; } = "Steps";
+    /// <summary>Raised when the final button is clicked and all steps are valid.</summary>
+    [Parameter] public EventCallback OnCreate { get; set; }
+    /// <summary>Extra footer content (e.g. a "Download a template" link).</summary>
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+    /// <summary>The steps (<c>AzWizardStep</c>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private int Index => _steps.Count == 0 ? 0 : Math.Clamp(ActiveIndex, 0, _steps.Count - 1);
+    private AzWizardStep? Current => _steps.Count == 0 ? null : _steps[Index];
+    private int ReviewIndex => _steps.FindIndex(s => s.IsReview) is var i and >= 0 ? i : _steps.Count - 1;
+    private bool AllValid => _steps.All(s => s.Valid);
+
+    internal void Add(AzWizardStep step) => _steps.Add(step);
+    internal void Remove(AzWizardStep step) => _steps.Remove(step);
+
+    /// <summary>Moves to a step, validating the step being left (and every step when entering review).</summary>
+    public async Task GoTo(int index)
+    {
+        if (_steps.Count == 0) return;
+        index = Math.Clamp(index, 0, _steps.Count - 1);
+        if (index == Index) return;
+        Current?.Check();
+        foreach (var step in _steps.Where(s => s.Visited)) step.Check();
+        if (_steps[index].IsReview)
+        {
+            foreach (var step in _steps.Where(s => !s.IsReview)) step.Check();
+        }
+        ActiveIndex = index;
+        await ActiveIndexChanged.InvokeAsync(index);
+        StateHasChanged();
+    }
+
+    private async Task Create()
+    {
+        foreach (var step in _steps.Where(s => !s.IsReview)) step.Check();
+        if (AllValid) await OnCreate.InvokeAsync();
+    }
+}

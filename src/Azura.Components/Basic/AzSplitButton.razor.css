@@ -1,0 +1,4 @@
+.az-split { display: inline-flex; }
+.az-split ::deep .az-split__main { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.az-split ::deep .az-split__more { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; width: 22px; }
+.az-split ::deep .az-btn--primary.az-split__more, .az-split ::deep .az-btn--danger.az-split__more { margin-left: 0; border-left: 1px solid var(--az-on-accent); }

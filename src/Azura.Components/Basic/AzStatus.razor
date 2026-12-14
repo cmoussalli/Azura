@@ -1,0 +1,34 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<span class="@Cls("az-status", $"az-status--{Kind.Css()}")" style="@Style" @attributes="AdditionalAttributes">
+    @if (Kind == AzStatusKind.InProgress)
+    {
+        <span class="az-status__spin" aria-hidden="true"></span>
+    }
+    else if (ShowIcon)
+    {
+        <AzIcon Name="@IconName" Size="14" />
+    }
+    else
+    {
+        <span class="az-status__dot" aria-hidden="true"></span>
+    }
+    <span>@Text@ChildContent</span>
+</span>
+
+@code {
+    /// <summary>Status text, e.g. "Running".</summary>
+    [Parameter] public string? Text { get; set; }
+    /// <summary>Status kind; controls the colour.</summary>
+    [Parameter] public AzStatusKind Kind { get; set; }
+    /// <summary>Shows a status icon instead of a dot.</summary>
+    [Parameter] public bool ShowIcon { get; set; }
+    /// <summary>Status content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string IconName => Kind switch
+    {
+        AzStatusKind.Success => AzIcons.Success, AzStatusKind.Warning => AzIcons.Warning, AzStatusKind.Error => AzIcons.Error,
+        AzStatusKind.Neutral => AzIcons.Stop, _ => AzIcons.Info
+    };
+}

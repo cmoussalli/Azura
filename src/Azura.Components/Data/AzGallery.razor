@@ -1,0 +1,10 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<div class="@Cls("az-gallery")" style="grid-template-columns:repeat(auto-fill,minmax(@MinItemWidth,1fr));@Style" role="list" @attributes="AdditionalAttributes">@ChildContent</div>
+
+@code {
+    /// <summary>Minimum CSS width of an item; items share the row evenly.</summary>
+    [Parameter] public string MinItemWidth { get; set; } = "220px";
+    /// <summary>The cards.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

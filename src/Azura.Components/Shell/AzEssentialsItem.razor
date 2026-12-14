@@ -1,0 +1,43 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<div class="@Cls("az-ess-item")" style="@Style" @attributes="AdditionalAttributes">
+    <div class="az-ess-item__label">
+        <span>@Label</span>
+        @if (EditText is not null)
+        {
+            <span> (<AzLink OnClick="OnEdit" aria-label="@($"{EditText} {Label}")">@EditText</AzLink>)</span>
+        }
+    </div>
+    <div class="az-ess-item__sep" aria-hidden="true">:</div>
+    <div class="az-ess-item__value">
+        @if (ChildContent is not null)
+        {
+            @ChildContent
+        }
+        else if (Href is not null || OnClick.HasDelegate)
+        {
+            <AzLink Href="@Href" OnClick="OnClick">@Value</AzLink>
+        }
+        else
+        {
+            <span title="@Value">@(string.IsNullOrEmpty(Value) ? "-" : Value)</span>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Property name.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    /// <summary>Property value.</summary>
+    [Parameter] public string? Value { get; set; }
+    /// <summary>Makes the value a link to this address.</summary>
+    [Parameter] public string? Href { get; set; }
+    /// <summary>Makes the value a link that raises this callback.</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
+    /// <summary>Text of an edit link after the label, e.g. "move" or "edit".</summary>
+    [Parameter] public string? EditText { get; set; }
+    /// <summary>Raised when the edit link is clicked.</summary>
+    [Parameter] public EventCallback OnEdit { get; set; }
+    /// <summary>Custom value content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

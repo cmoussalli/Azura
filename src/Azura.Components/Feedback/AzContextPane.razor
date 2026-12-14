@@ -1,0 +1,90 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IAsyncDisposable
+@inject AzuraJs Js
+@if (Open)
+{
+    @if (Modal)
+    {
+        <div class="az-pane-backdrop @(FullHeight ? "az-pane-backdrop--full" : null)" @onclick="Backdrop"></div>
+    }
+    <aside @ref="_el" class="@Cls("az-pane", $"az-pane--{Size.Css()}", FullHeight ? "az-pane--full" : null)" style="@Style" role="dialog" aria-modal="@(Modal ? "true" : "false")" aria-labelledby="@_titleId" tabindex="-1"
+           @onkeydown="OnKey" @attributes="AdditionalAttributes">
+        <header class="az-pane__header">
+            <div class="az-pane__titles">
+                <h2 id="@_titleId" class="az-pane__title">@Title</h2>
+                @if (Subtitle is not null)
+                {
+                    <div class="az-pane__subtitle">@Subtitle</div>
+                }
+            </div>
+            <button type="button" class="az-pane__close" aria-label="Close" @onclick="CloseAsync"><AzIcon Name="@AzIcons.Close" /></button>
+        </header>
+        <div class="az-pane__body @(NoPadding ? "az-pane__body--flush" : null)">@ChildContent</div>
+        @if (Footer is not null)
+        {
+            <footer class="az-pane__footer">@Footer</footer>
+        }
+    </aside>
+}
+
+@code {
+    private readonly string _key = NewId("pane");
+    private readonly string _titleId = NewId("pane-t");
+    private ElementReference _el;
+    private bool _trapped;
+
+    /// <summary>Whether the pane is open.</summary>
+    [Parameter] public bool Open { get; set; }
+    /// <summary>Raised when the pane closes itself.</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    /// <summary>Pane title.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Text under the title.</summary>
+    [Parameter] public string? Subtitle { get; set; }
+    /// <summary>Width: Small (320px), Medium (585px), Large (855px) or XLarge (1125px).</summary>
+    [Parameter] public AzSize Size { get; set; } = AzSize.Medium;
+    /// <summary>Dims the page behind the pane; clicking the backdrop closes it.</summary>
+    [Parameter] public bool Modal { get; set; } = true;
+    /// <summary>Covers the full window height instead of starting below the top bar.</summary>
+    [Parameter] public bool FullHeight { get; set; }
+    /// <summary>Removes the body padding.</summary>
+    [Parameter] public bool NoPadding { get; set; }
+    /// <summary>Raised after the pane was closed by the user.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>Pane content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Footer buttons.</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open && !_trapped)
+        {
+            _trapped = true;
+            await Js.InvokeVoidAsync("trapFocus", _key, _el);
+        }
+        else if (!Open && _trapped)
+        {
+            _trapped = false;
+            await Js.InvokeVoidAsync("releaseFocus", _key);
+        }
+    }
+
+    /// <summary>Closes the pane.</summary>
+    public async Task CloseAsync()
+    {
+        Open = false;
+        await OpenChanged.InvokeAsync(false);
+        await OnClose.InvokeAsync();
+    }
+
+    private Task Backdrop() => CloseAsync();
+
+    private Task OnKey(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_trapped) await Js.InvokeVoidAsync("releaseFocus", _key);
+    }
+}

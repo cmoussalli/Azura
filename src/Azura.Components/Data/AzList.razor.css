@@ -1,0 +1,7 @@
+.az-list { list-style: none; margin: 0; padding: 0; }
+.az-list__item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 4px 8px; border: 0; background: transparent; color: var(--az-fg); font-size: var(--az-font-size); text-align: left; }
+.az-list--dividers li { border-bottom: 1px solid var(--az-border); }
+.az-list__item--click { cursor: pointer; outline-offset: -2px; }
+.az-list__item--click:hover { background: var(--az-bg-hover); }
+.az-list__item--selected, .az-list__item--selected:hover { background: var(--az-bg-selected); }
+.az-list__empty { padding: 12px 8px; color: var(--az-fg-2); }

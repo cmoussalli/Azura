@@ -1,0 +1,8 @@
+.az-status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; --c: var(--az-neutral); }
+.az-status--info, .az-status--inprogress { --c: var(--az-info); }
+.az-status--success { --c: var(--az-success); }
+.az-status--warning { --c: var(--az-warning); }
+.az-status--error { --c: var(--az-error); }
+.az-status__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.az-status ::deep .az-icon { color: var(--c); }
+.az-status__spin { width: 12px; height: 12px; border: 2px solid var(--az-border-2); border-top-color: var(--c); border-radius: 50%; animation: az-spin 1s linear infinite; flex: none; }

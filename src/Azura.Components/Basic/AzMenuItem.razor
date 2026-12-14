@@ -1,0 +1,90 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<li role="none" class="az-menu__item-wrap" @onmouseenter="() => Hover(true)" @onmouseleave="() => Hover(false)">
+    @if (Href is not null && !Disabled)
+    {
+        <a role="menuitem" class="@Cls("az-menu__item")" style="@Style" href="@Href" target="@Target" tabindex="-1" data-az-nav-item @onclick="Click" @attributes="AdditionalAttributes">@Inner</a>
+    }
+    else
+    {
+        <button type="button" role="@(Checked is null ? "menuitem" : "menuitemcheckbox")" class="@Cls("az-menu__item", Danger ? "az-menu__item--danger" : null)" style="@Style"
+                disabled="@Disabled" tabindex="-1" data-az-nav-item aria-haspopup="@(SubItems is null ? null : "menu")" aria-expanded="@(SubItems is null ? null : _open ? "true" : "false")"
+                aria-checked="@(Checked is null ? null : Checked.Value ? "true" : "false")" @onclick="Click" @attributes="AdditionalAttributes">@Inner</button>
+    }
+    @if (SubItems is not null && _open)
+    {
+        <ul class="az-menu az-submenu" role="menu" data-az-nav="vertical" data-az-submenu @onkeydown="SubKey">
+            @SubItems
+        </ul>
+    }
+</li>
+
+@code {
+    private bool _open;
+
+    [CascadingParameter] private AzMenuContext? Context { get; set; }
+
+    /// <summary>Item text.</summary>
+    [Parameter] public string? Text { get; set; }
+    /// <summary>Icon name.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>Shortcut hint shown on the right.</summary>
+    [Parameter] public string? Shortcut { get; set; }
+    /// <summary>Disables the item.</summary>
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>Styles the item as destructive.</summary>
+    [Parameter] public bool Danger { get; set; }
+    /// <summary>Shows a check mark (true/false) and makes the item a checkbox item.</summary>
+    [Parameter] public bool? Checked { get; set; }
+    /// <summary>Navigates to this address when invoked.</summary>
+    [Parameter] public string? Href { get; set; }
+    /// <summary>Link target.</summary>
+    [Parameter] public string? Target { get; set; }
+    /// <summary>Keeps the menu open after the item is invoked.</summary>
+    [Parameter] public bool KeepOpen { get; set; }
+    /// <summary>Raised when the item is invoked.</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
+    /// <summary>Nested menu items; turns the item into a sub-menu.</summary>
+    [Parameter] public RenderFragment? SubItems { get; set; }
+    /// <summary>Custom item content (instead of <see cref="Text"/>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private RenderFragment Inner => @<text>
+        <span class="az-menu__icon">
+            @if (Checked == true)
+            {
+                <AzIcon Name="@AzIcons.Check" />
+            }
+            else if (Icon is not null)
+            {
+                <AzIcon Name="@Icon" />
+            }
+        </span>
+        <span class="az-menu__text">@Text@ChildContent</span>
+        @if (Shortcut is not null)
+        {
+            <span class="az-menu__shortcut">@Shortcut</span>
+        }
+        @if (SubItems is not null)
+        {
+            <AzIcon Name="@AzIcons.ChevronRight" Size="12" />
+        }
+    </text>;
+
+    private void Hover(bool over)
+    {
+        if (SubItems is not null && !Disabled) _open = over;
+    }
+
+    private async Task Click()
+    {
+        if (SubItems is not null) { _open = true; return; }
+        await OnClick.InvokeAsync();
+        if (!KeepOpen && Context is not null) await Context.CloseAsync();
+    }
+
+    private void SubKey(KeyboardEventArgs e)
+    {
+        if (e.Key is "ArrowLeft" or "Escape") _open = false;
+    }
+}

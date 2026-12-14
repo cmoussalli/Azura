@@ -1,0 +1,11 @@
+.az-account { display: inline-flex; height: var(--az-topbar-height); flex: none; }
+.az-account__btn { display: inline-flex; align-items: center; gap: 8px; height: 100%; padding: 0 10px 0 12px; border: 0; background: transparent; color: var(--az-topbar-fg); cursor: pointer; outline-offset: -2px; }
+.az-account__btn:hover { background: var(--az-topbar-hover); }
+.az-account__btn:focus-visible { outline-color: var(--az-topbar-fg); }
+.az-account__text { display: flex; flex-direction: column; align-items: flex-end; max-width: 180px; line-height: 14px; }
+.az-account__name { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.az-account__dir { font-size: 10px; text-transform: uppercase; opacity: .9; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.az-account__panel { min-width: 280px; }
+.az-account__head { padding: 16px; border-bottom: 1px solid var(--az-border); }
+.az-account__headdir { margin-top: 8px; color: var(--az-fg-2); font-size: var(--az-font-size-sm); }
+@media (max-width: 900px) { .az-account__text { display: none; } }

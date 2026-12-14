@@ -1,0 +1,93 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IDisposable
+@inject INotificationService Notifications
+<AzContextPane Open="Open" OpenChanged="OpenChanged" Title="@Title" Size="AzSize.Small" Modal="false" NoPadding="true" Class="@Class" Style="@Style">
+    <div class="az-notif">
+        <div class="az-notif__bar">
+            @HeaderContent
+            <span style="flex:1"></span>
+            <AzLink OnClick="Notifications.DismissAll" Disabled="@(Notifications.Notifications.Count == 0)">Dismiss all</AzLink>
+        </div>
+        @if (Notifications.Notifications.Count == 0)
+        {
+            <div class="az-notif__empty">@EmptyText</div>
+        }
+        else
+        {
+            <ul class="az-notif__list">
+                @foreach (var notification in Notifications.Notifications)
+                {
+                    var n = notification;
+                    <li class="az-notif__item az-notif__item--@NotificationService.ToStatus(n.Status).Css()" @key="n.Id">
+                        <span class="az-notif__icon">
+                            @if (n.Status == AzNotificationStatus.InProgress)
+                            {
+                                <AzSpinner Size="14" />
+                            }
+                            else
+                            {
+                                <AzIcon Name="@AzToastHost.Icon(NotificationService.ToStatus(n.Status))" />
+                            }
+                        </span>
+                        <div class="az-notif__body">
+                            <div class="az-notif__title">@n.Title</div>
+                            @if (n.Message is not null)
+                            {
+                                <div class="az-notif__msg">@n.Message</div>
+                            }
+                            @if (n.Status == AzNotificationStatus.InProgress)
+                            {
+                                <AzProgressBar Value="n.Progress" Style="margin-top:8px" />
+                            }
+                            @if (n.ActionText is not null)
+                            {
+                                <div style="margin-top:6px"><AzLink Href="@n.ActionHref">@n.ActionText</AzLink></div>
+                            }
+                            <div class="az-notif__time">@AzFormat.Relative(n.Timestamp)</div>
+                        </div>
+                        @if (n.Status != AzNotificationStatus.InProgress)
+                        {
+                            <button type="button" class="az-notif__dismiss" aria-label="@($"Dismiss {n.Title}")" @onclick="() => Notifications.Dismiss(n)"><AzIcon Name="@AzIcons.Close" Size="12" /></button>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</AzContextPane>
+
+@code {
+    private bool _wasOpen;
+
+    /// <summary>Whether the panel is open.</summary>
+    [Parameter] public bool Open { get; set; }
+    /// <summary>Raised when the panel closes itself.</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    /// <summary>Panel title.</summary>
+    [Parameter] public string Title { get; set; } = "Notifications";
+    /// <summary>Text shown when there are no notifications.</summary>
+    [Parameter] public string EmptyText { get; set; } = "No new notifications from this session";
+    /// <summary>Content at the left of the action row (e.g. a link to the activity log).</summary>
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+
+    protected override void OnInitialized() => Notifications.Changed += Refresh;
+
+    protected override void OnParametersSet()
+    {
+        if (Open && !_wasOpen && Notifications.UnreadCount > 0) Notifications.MarkAllRead();
+        _wasOpen = Open;
+    }
+
+    private void Refresh()
+    {
+        if (Open && Notifications.UnreadCount > 0)
+        {
+            Notifications.MarkAllRead();   // raises Changed again, which re-renders the panel and the badge
+            return;
+        }
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Notifications.Changed -= Refresh;
+}

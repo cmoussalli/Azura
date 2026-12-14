@@ -1,0 +1,70 @@
+@page "/components/datagrid"
+<DemoPage Title="Data grid" Subtitle="AzDataGrid, AzColumn, AzFilterPill" Icon="@AzIcons.Grid" Parent="All services" Wide="true">
+    <DemoSection Title="Browse grid" Description="Click a header to sort, drag a header to reorder, drag its edge to resize. Filter with the text box and the pills ('Type == all', 'Add filter'), group rows, choose columns in 'Manage view', select rows with the checkboxes, use the row '...' menu and export the filtered rows to CSV." Code="@Snip.Grid"
+                 Params="Items|IEnumerable&lt;TItem&gt;|The rows.
+                         PageSize|int|Rows per page; 0 disables paging.
+                         SelectionMode|AzSelectionMode|None, Single or Multiple (checkboxes + select all).
+                         SelectedItems|IReadOnlyCollection&lt;TItem&gt;|The selection; supports two-way binding.
+                         GroupBy|string|Key of the column to group by; supports two-way binding.
+                         Virtualize / Height|bool / string|Renders only visible rows inside a fixed-height scroll area.
+                         Loading|bool|Shows shimmer rows.
+                         RowMenu|RenderFragment&lt;TItem&gt;|Menu items for the row '...' button.
+                         AzColumn.Field|Func&lt;TItem, object?&gt;|Value used for display, sort, filter, group and export.
+                         AzColumn.Filterable / FilterPinned / Groupable|bool|Offers the column as a filter pill / always shows its pill / offers it in Group by.">
+        <div class="az-row" style="margin-bottom:12px">
+            <AzCheckbox @bind-Value="_loading" Label="Loading" />
+            <AzCheckbox @bind-Value="_empty" Label="No data" />
+            <span class="az-text-2">Selected: @_selected.Count</span>
+        </div>
+        <AzDataGrid TItem="Resource" Items="@(_empty ? [] : _resources)" Loading="_loading" PageSize="10" DefaultSortKey="Name" SelectionMode="AzSelectionMode.Multiple" @bind-SelectedItems="_selected"
+                    Height="390px" ExportFileName="resources.csv" AriaLabel="Resources">
+            <ChildContent>
+                <AzColumn Title="Name" Field="r => r.Name" Width="240" Hideable="false">
+                    <span class="demo-name-cell"><ResourceIcon Resource="context" /><AzLink Href="@($"resources?open={Uri.EscapeDataString(context.Name)}")">@context.Name</AzLink></span>
+                </AzColumn>
+                <AzColumn Title="Type" Field="r => r.Type" Filterable="true" FilterPinned="true" Groupable="true" Width="160" />
+                <AzColumn Title="Resource group" Field="r => r.ResourceGroup" Filterable="true" Groupable="true" Width="150" />
+                <AzColumn Title="Location" Field="r => r.Location" Filterable="true" FilterPinned="true" Groupable="true" Width="140" />
+                <AzColumn Title="Status" Field="r => r.Status" Filterable="true" Groupable="true" Width="120">
+                    <AzStatus Kind="context.StatusKind" Text="@context.Status" />
+                </AzColumn>
+                <AzColumn Title="Tags" Field="@(r => string.Join("; ", r.Tags.Select(t => $"{t.Name}:{t.Value}")))" Sortable="false">
+                    <AzTagList Tags="context.Tags" MaxVisible="2" EmptyText="" />
+                </AzColumn>
+                <AzColumn Title="Created" Field="r => r.Created" Format="d" AlignEnd="true" Width="110" />
+            </ChildContent>
+            <RowMenu Context="r">
+                <AzMenuItem Text="Pin to dashboard" Icon="@AzIcons.Pin" />
+                <AzMenuItem Text="Edit tags" Icon="@AzIcons.Tag" />
+                <AzMenuDivider />
+                <AzMenuItem Text="Remove from list" Icon="@AzIcons.Delete" Danger="true" OnClick="() => _resources.Remove(r)" />
+            </RowMenu>
+        </AzDataGrid>
+    </DemoSection>
+
+    <DemoSection Title="Virtualization" Description="10,000 rows in a fixed-height grid; only the visible rows are rendered. The header stays sticky while scrolling." Code="@Snip.GridVirtual">
+        <AzDataGrid TItem="Resource" Items="_large" Virtualize="true" Height="360px" ShowExport="false" DefaultSortKey="Name" AriaLabel="Ten thousand resources">
+            <AzColumn Title="Name" Field="r => r.Name" Width="260" />
+            <AzColumn Title="Type" Field="r => r.Type" Filterable="true" FilterPinned="true" Groupable="true" />
+            <AzColumn Title="Resource group" Field="r => r.ResourceGroup" Filterable="true" />
+            <AzColumn Title="Location" Field="r => r.Location" Filterable="true" />
+            <AzColumn Title="Status" Field="r => r.Status" Width="120"><AzStatus Kind="context.StatusKind" Text="@context.Status" /></AzColumn>
+        </AzDataGrid>
+    </DemoSection>
+
+    <DemoSection Title="Filter pill" Description="The pill and its editor can be used on their own, outside a grid." Code="@Snip.FilterPill">
+        <div class="az-row">
+            <AzFilterPill Label="Location" Options="DemoData.Locations" @bind-Values="_locations" />
+            <AzFilterPill Label="Subscription" Options="DemoData.Subscriptions" @bind-Values="_subscriptions" Removable="true" OnRemove="@(() => _subscriptions = null)" />
+        </div>
+        <div class="demo-out">Location: @(_locations is null ? "all" : string.Join(", ", _locations)) · Subscription: @(_subscriptions is null ? "all" : string.Join(", ", _subscriptions))</div>
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private readonly List<Resource> _resources = DemoData.CreateResources(64, 7);
+    private readonly List<Resource> _large = DemoData.CreateResources(10_000, 11);
+    private IReadOnlyCollection<Resource> _selected = [];
+    private IReadOnlyCollection<string>? _locations, _subscriptions;
+    private bool _loading, _empty;
+}

@@ -1,0 +1,158 @@
+@inherits AzTestContext
+@code {
+    [Fact]
+    public void Wizard_marks_invalid_steps_and_blocks_create()
+    {
+        var valid = false;
+        var created = 0;
+        var cut = Render(@<AzWizard OnCreate="() => created++">
+            <AzWizardStep Title="Basics" Validate="() => valid"><p>basics</p></AzWizardStep>
+            <AzWizardStep Title="Tags"><p>tags</p></AzWizardStep>
+            <AzWizardStep Title="Review + create" IsReview="true"><p>review</p></AzWizardStep>
+        </AzWizard>);
+        Assert.Contains("basics", cut.Find(".az-wizard__body").TextContent);
+        Assert.Empty(cut.FindAll(".az-wizard__dot"));
+
+        cut.FindAll(".az-wizard__footer button")[2].Click();             // Next : Tags
+        Assert.Contains("tags", cut.Find(".az-wizard__body").TextContent);
+        Assert.Single(cut.FindAll(".az-wizard__dot"));                    // Basics has an error dot
+
+        cut.FindAll(".az-wizard__footer button")[0].Click();             // Review + create
+        Assert.Contains("Validation failed", cut.Find(".az-wizard__body").TextContent);
+        var create = cut.FindAll(".az-wizard__footer button")[0];
+        Assert.Equal("Create", create.TextContent.Trim());
+        Assert.True(create.HasAttribute("disabled"));
+
+        valid = true;
+        cut.FindAll(".az-wizard__tab")[0].Click();                       // back to Basics
+        cut.FindAll(".az-wizard__tab")[2].Click();                       // review again
+        Assert.Contains("Validation passed", cut.Find(".az-wizard__body").TextContent);
+        Assert.Empty(cut.FindAll(".az-wizard__dot"));
+        cut.FindAll(".az-wizard__footer button")[0].Click();
+        Assert.Equal(1, created);
+    }
+
+    [Fact]
+    public void Tabs_switch_panels_and_raise_active_key()
+    {
+        string? key = null;
+        var cut = Render(@<AzTabs ActiveKeyChanged="k => key = k">
+            <AzTab Title="One"><p>first</p></AzTab>
+            <AzTab Title="Two" Key="second"><p>second panel</p></AzTab>
+            <AzTab Title="Off" Disabled="true"><p>never</p></AzTab>
+        </AzTabs>);
+        Assert.Contains("first", cut.Find("[role=tabpanel]").TextContent);
+        Assert.Equal("true", cut.FindAll("[role=tab]")[0].GetAttribute("aria-selected"));
+
+        cut.FindAll("[role=tab]")[1].Click();
+        Assert.Equal("second", key);
+        Assert.Contains("second panel", cut.Find("[role=tabpanel]").TextContent);
+        Assert.True(cut.FindAll("[role=tab]")[2].HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void Pagination_clamps_and_reports_pages()
+    {
+        var page = 1;
+        var cut = Render(@<AzPagination Page="page" PageChanged="p => page = p" PageSize="10" TotalItems="25" />);
+        Assert.Contains("Showing 1 to 10 of 25 records.", cut.Markup);
+        Assert.True(cut.FindAll("button")[0].HasAttribute("disabled"));
+
+        cut.FindAll("button")[1].Click();
+        Assert.Equal(2, page);
+    }
+
+    [Fact]
+    public void Blade_service_closes_blades_to_the_right_of_the_opener()
+    {
+        var blades = Services.GetRequiredService<IBladeService>();
+        var changes = 0;
+        blades.Changed += () => changes++;
+
+        var a = blades.Open("A", b => b.AddContent(0, "a"));
+        var b1 = blades.Open("B", b => b.AddContent(0, "b"), after: a);
+        var c = blades.Open("C", b => b.AddContent(0, "c"), after: b1);
+        Assert.Equal(["A", "B", "C"], blades.Blades.Select(x => x.Title));
+
+        var d = blades.Open("D", b => b.AddContent(0, "d"), after: a);    // replaces B and C
+        Assert.Equal(["A", "D"], blades.Blades.Select(x => x.Title));
+
+        blades.Open("E", b => b.AddContent(0, "e"), new AzBladeOptions { Append = true });
+        Assert.Equal(["A", "D", "E"], blades.Blades.Select(x => x.Title));
+
+        d.Close();                                                         // closes D and everything after it
+        Assert.Equal(["A"], blades.Blades.Select(x => x.Title));
+
+        blades.Open("F", b => b.AddContent(0, "f"));                      // no opener: replaces the whole stack
+        Assert.Equal(["F"], blades.Blades.Select(x => x.Title));
+        Assert.Equal(7, changes);
+        Assert.DoesNotContain(c, blades.Blades);
+    }
+
+    [Fact]
+    public void Blade_stack_renders_service_blades_and_close_button_closes_them()
+    {
+        var blades = Services.GetRequiredService<IBladeService>();
+        var cut = Render(@<AzBladeStack><AzBlade Title="Root" ShowClose="false">root</AzBlade></AzBladeStack>);
+        Assert.Single(cut.FindAll(".az-blade"));
+
+        cut.InvokeAsync(() => blades.Open("Child", b => b.AddContent(0, "child content"), new AzBladeOptions { Subtitle = "Details" }));
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".az-blade").Count));
+        Assert.Equal("Child", cut.FindAll(".az-blade__title")[1].TextContent);
+
+        cut.Find("button[aria-label=Close]").Click();
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".az-blade")));
+        Assert.Empty(blades.Blades);
+    }
+
+    [Fact]
+    public async Task Dialog_service_confirm_delete_requires_the_typed_name()
+    {
+        var dialogs = Services.GetRequiredService<IDialogService>();
+        var cut = Render<AzDialogHost>();
+
+        Task<bool> task = null!;
+        await cut.InvokeAsync(() => { task = dialogs.ConfirmDeleteAsync("vm-1"); });
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("[role=alertdialog]")));
+        var delete = cut.FindAll(".az-dialog__footer button")[0];
+        Assert.True(delete.HasAttribute("disabled"));
+
+        cut.Find(".az-dialog__body input").Input("vm-1");
+        cut.FindAll(".az-dialog__footer button")[0].Click();
+        Assert.True(await task);
+        Assert.Empty(cut.FindAll("[role=alertdialog]"));
+    }
+
+    [Fact]
+    public void Notification_service_tracks_unread_and_progress()
+    {
+        var notifications = Services.GetRequiredService<INotificationService>();
+        var toasts = Services.GetRequiredService<IToastService>();
+
+        var n = notifications.Add("Deploying", "app-1", AzNotificationStatus.InProgress);
+        Assert.Equal(1, notifications.UnreadCount);
+        Assert.Single(toasts.Toasts);
+
+        notifications.MarkAllRead();
+        notifications.Update(n, progress: 0.5);
+        Assert.Equal(0, notifications.UnreadCount);
+        Assert.Equal(0.5, n.Progress);
+
+        notifications.Update(n, AzNotificationStatus.Succeeded, "Deployed");
+        Assert.Equal(1, notifications.UnreadCount);
+        Assert.Equal(2, toasts.Toasts.Count);
+
+        notifications.DismissAll();
+        Assert.Empty(notifications.Notifications);
+    }
+
+    [Fact]
+    public void Highlighter_marks_json_keys_strings_and_numbers()
+    {
+        var html = AzHighlighter.Highlight("\"name\": \"a<b\", \"size\": 42, \"on\": true", "json");
+        Assert.Contains("<span class=\"az-tok-key\">&quot;name&quot;</span>", html);
+        Assert.Contains("<span class=\"az-tok-str\">&quot;a&lt;b&quot;</span>", html);
+        Assert.Contains("<span class=\"az-tok-num\">42</span>", html);
+        Assert.Contains("<span class=\"az-tok-kw\">true</span>", html);
+    }
+}

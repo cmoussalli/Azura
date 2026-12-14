@@ -1,0 +1,9 @@
+.az-wizard { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.az-wizard__tabs { display: flex; flex-wrap: wrap; flex: none; border-bottom: 1px solid var(--az-border); }
+.az-wizard__tab { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 0; background: transparent; color: var(--az-fg); font-size: var(--az-font-size); white-space: nowrap; cursor: pointer; outline-offset: -2px; }
+.az-wizard__tab:hover { background: var(--az-bg-hover); }
+.az-wizard__tab--active { font-weight: 600; }
+.az-wizard__tab--active::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; background: var(--az-accent); }
+.az-wizard__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--az-error); }
+.az-wizard__body { flex: 1; min-height: 0; overflow: auto; padding: 16px 0; }
+.az-wizard__footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; padding: 12px 0 0; border-top: 1px solid var(--az-border); }

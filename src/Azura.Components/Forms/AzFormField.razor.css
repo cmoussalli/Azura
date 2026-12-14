@@ -1,0 +1,10 @@
+.az-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.az-field--inline { flex-direction: row; align-items: flex-start; gap: 16px; }
+.az-field__label { display: flex; align-items: center; gap: 4px; min-height: var(--az-control-height); flex: none; }
+.az-field__label label { font-weight: 400; }
+.az-field:not(.az-field--inline) .az-field__label label { font-weight: 600; }
+.az-field__req { color: var(--az-error); }
+.az-field__control { flex: 1; min-width: 0; }
+.az-field__error { display: flex; align-items: flex-start; gap: 4px; margin-top: 4px; color: var(--az-error); font-size: var(--az-font-size-sm); }
+.az-field__error ::deep .az-icon { margin-top: 3px; }
+.az-field__desc { margin-top: 4px; color: var(--az-fg-2); font-size: var(--az-font-size-sm); }

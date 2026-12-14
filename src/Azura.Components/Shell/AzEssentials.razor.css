@@ -1,0 +1,6 @@
+.az-ess { border-bottom: 1px solid var(--az-border); padding-bottom: 12px; margin-bottom: 16px; }
+.az-ess__head { display: flex; align-items: center; gap: 16px; min-height: 28px; }
+.az-ess__toggle { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 0; border: 0; background: transparent; color: var(--az-fg); font-weight: 600; cursor: pointer; }
+.az-ess__spacer { flex: 1; }
+.az-ess__grid { column-gap: 40px; margin-top: 6px; }
+@media (max-width: 700px) { .az-ess__grid { column-count: 1 !important; } }

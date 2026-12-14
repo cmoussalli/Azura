@@ -1,0 +1,182 @@
+@namespace Azura.Components
+@typeparam TValue
+@inherits AzInputBase<TValue>
+<div class="@Cls("az-input-box az-dropdown", IsInvalid ? "az-input-box--invalid" : null, Disabled ? "az-input-box--disabled" : null, ReadOnly ? "az-input-box--readonly" : null)" style="@Style" @ref="_anchor">
+    <button type="button" id="@InputId" class="az-picker-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="@(_open ? "true" : "false")" aria-label="@AriaLabel"
+            aria-invalid="@(IsInvalid ? "true" : null)" disabled="@(Disabled || ReadOnly)" @onclick="Toggle" @onkeydown="TriggerKey" @attributes="AdditionalAttributes">
+        <span class="az-picker-trigger__text @(_hasSelection ? null : "az-picker-trigger__placeholder")">@_display</span>
+        <AzIcon Name="@AzIcons.ChevronDown" Size="12" />
+    </button>
+</div>
+<AzPopup @bind-Open="_open" Anchor="_anchor" MatchWidth="true" AutoFocus="true" Style="@(PopupWidth is null ? null : $"width:{PopupWidth}")">
+    <div class="az-dropdown__panel" data-az-nav="vertical">
+        @if (Searchable)
+        {
+            <div class="az-dropdown__search">
+                <AzIcon Name="@AzIcons.Search" Size="14" />
+                <input type="text" placeholder="Filter items" aria-label="Filter options" autocomplete="off" value="@_filter" data-az-autofocus @oninput="e => _filter = (string?)e.Value ?? string.Empty" />
+            </div>
+        }
+        <div class="az-options" role="listbox" aria-multiselectable="@(Multiple ? "true" : null)">
+            @if (Multiple && ShowSelectAll && _filter.Length == 0)
+            {
+                var all = Items.Where(o => !o.Disabled).All(o => IsSelected(o.Value));
+                <button type="button" class="az-option" role="option" aria-selected="@(all ? "true" : "false")" tabindex="-1" data-az-nav-item @onclick="() => ToggleAll(!all)">
+                    <span class="az-checkmark @(all ? "az-checkmark--on" : null)"><AzIcon Name="@AzIcons.Check" Size="12" /></span>
+                    <span class="az-option__text">Select all</span>
+                </button>
+            }
+            @{ string? lastGroup = null; var any = false; }
+            @foreach (var option in Filtered)
+            {
+                any = true;
+                if (option.Group != lastGroup)
+                {
+                    lastGroup = option.Group;
+                    if (lastGroup is not null)
+                    {
+                        <div class="az-option-group" role="presentation">@lastGroup</div>
+                    }
+                }
+                var selected = IsSelected(option.Value);
+                <button type="button" class="az-option" role="option" aria-selected="@(selected ? "true" : "false")" disabled="@option.Disabled" tabindex="-1" data-az-nav-item
+                        data-az-autofocus="@(selected && !Searchable && !Multiple ? "" : null)" @onclick="() => Pick(option)">
+                    @if (Multiple)
+                    {
+                        <span class="az-checkmark @(selected ? "az-checkmark--on" : null)"><AzIcon Name="@AzIcons.Check" Size="12" /></span>
+                    }
+                    @if (OptionTemplate is not null)
+                    {
+                        @OptionTemplate(option)
+                    }
+                    else
+                    {
+                        if (option.Icon is not null)
+                        {
+                            <AzIcon Name="@option.Icon" />
+                        }
+                        <span class="az-option__text">
+                            @option.Text
+                            @if (option.Description is not null)
+                            {
+                                <span class="az-option__desc"> @option.Description</span>
+                            }
+                        </span>
+                    }
+                </button>
+            }
+            @if (!any)
+            {
+                <div class="az-options__empty">@NoResultsText</div>
+            }
+        </div>
+        @if (FooterContent is not null)
+        {
+            <div class="az-options__footer">@FooterContent</div>
+        }
+    </div>
+</AzPopup>
+
+@code {
+    private ElementReference _anchor;
+    private bool _open;
+    private string _filter = "";
+    private string _display = "";
+    private bool _hasSelection;
+
+    /// <summary>The options.</summary>
+    [Parameter, EditorRequired] public IEnumerable<AzOption<TValue>> Items { get; set; } = [];
+    /// <summary>Allows several options to be selected (with checkboxes). Bind <see cref="Values"/>.</summary>
+    [Parameter] public bool Multiple { get; set; }
+    /// <summary>The selected values in multi-select mode.</summary>
+    [Parameter] public IReadOnlyCollection<TValue>? Values { get; set; }
+    /// <summary>Raised when the multi-select selection changes.</summary>
+    [Parameter] public EventCallback<IReadOnlyCollection<TValue>> ValuesChanged { get; set; }
+    /// <summary>Shows a filter box at the top of the list.</summary>
+    [Parameter] public bool Searchable { get; set; }
+    /// <summary>Shows a "Select all" item in multi-select mode.</summary>
+    [Parameter] public bool ShowSelectAll { get; set; } = true;
+    /// <summary>Text shown when the filter matches nothing.</summary>
+    [Parameter] public string NoResultsText { get; set; } = "No results";
+    /// <summary>CSS width of the popup; defaults to the width of the dropdown.</summary>
+    [Parameter] public string? PopupWidth { get; set; }
+    /// <summary>Custom option rendering.</summary>
+    [Parameter] public RenderFragment<AzOption<TValue>>? OptionTemplate { get; set; }
+    /// <summary>Content under the list, e.g. a "Create new" link.</summary>
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+
+    private IEnumerable<AzOption<TValue>> Filtered => _filter.Length == 0 ? Items
+        : Items.Where(o => o.Text.Contains(_filter, StringComparison.OrdinalIgnoreCase) || (o.Group?.Contains(_filter, StringComparison.OrdinalIgnoreCase) ?? false));
+
+    private bool IsSelected(TValue value) => Multiple
+        ? Values?.Contains(value) == true
+        : Value is not null && EqualityComparer<TValue>.Default.Equals(value, Value);
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (Multiple)
+        {
+            var selected = Items.Where(o => IsSelected(o.Value)).ToList();
+            var total = Items.Count();
+            _hasSelection = selected.Count > 0;
+            _display = selected.Count switch
+            {
+                0 => Placeholder ?? "Select",
+                _ when selected.Count == total && total > 2 => "All",
+                <= 2 => string.Join(", ", selected.Select(o => o.Text)),
+                _ => $"{selected.Count} selected"
+            };
+        }
+        else
+        {
+            var current = Items.FirstOrDefault(o => IsSelected(o.Value));
+            _hasSelection = current is not null;
+            _display = current?.Text ?? Placeholder ?? "Select";
+        }
+    }
+
+    /// <summary>Closes the option list.</summary>
+    public void Close()
+    {
+        _open = false;
+        StateHasChanged();
+    }
+
+    private void Toggle()
+    {
+        _open = !_open;
+        _filter = "";
+    }
+
+    private void TriggerKey(KeyboardEventArgs e)
+    {
+        if (e.Key is "ArrowDown" or "ArrowUp" && !_open) { _open = true; _filter = ""; }
+    }
+
+    private async Task Pick(AzOption<TValue> option)
+    {
+        if (Multiple)
+        {
+            var list = (Values ?? []).ToList();
+            if (!list.Remove(option.Value)) list.Add(option.Value);
+            await SetValues(list);
+        }
+        else
+        {
+            _open = false;
+            await SetValueAsync(option.Value);
+            OnParametersSet();
+        }
+    }
+
+    private Task ToggleAll(bool select) => SetValues(select ? Items.Where(o => !o.Disabled).Select(o => o.Value).ToList() : []);
+
+    private async Task SetValues(List<TValue> list)
+    {
+        Values = list;
+        await ValuesChanged.InvokeAsync(list);
+        NotifyFieldChanged();
+        OnParametersSet();
+    }
+}

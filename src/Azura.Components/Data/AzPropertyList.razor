@@ -1,0 +1,12 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<dl class="@Cls("az-props", Stacked ? "az-props--stacked" : null)" style="--az-props-label:@LabelWidth;@Style" @attributes="AdditionalAttributes">@ChildContent</dl>
+
+@code {
+    /// <summary>Places each label above its value.</summary>
+    [Parameter] public bool Stacked { get; set; }
+    /// <summary>CSS width of the label column.</summary>
+    [Parameter] public string LabelWidth { get; set; } = "180px";
+    /// <summary>The properties (<c>AzProperty</c>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

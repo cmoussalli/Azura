@@ -1,0 +1,567 @@
+@namespace Azura.Components
+@typeparam TItem
+@attribute [CascadingTypeParameter(nameof(TItem))]
+@inherits AzComponentBase
+@implements IDisposable
+@inject AzuraJs Js
+<CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+<AzDefer>
+    @{
+        Process();
+        var cols = _columns.Where(c => c.IsVisible).ToList();
+        var span = cols.Count + (Multi ? 1 : 0) + (RowMenu is not null ? 1 : 0);
+        var minWidth = cols.Sum(c => c.EffectiveWidth ?? 140) + (Multi ? 40 : 0) + (RowMenu is not null ? 44 : 0);
+    }
+    <div class="@Cls("az-grid")" style="@Style" @attributes="AdditionalAttributes">
+        @if (ShowToolbar)
+        {
+            <div class="az-grid__toolbar">
+                @if (ShowSearch)
+                {
+                    <AzSearchBox Value="@_search" ValueChanged="SetSearch" Placeholder="@SearchPlaceholder" Style="width:240px;flex:none" />
+                }
+                @foreach (var filter in _filters)
+                {
+                    var f = filter;
+                    <AzFilterPill @key="f" Label="@f.Column.Title" Options="Distinct(f.Column)" Values="f.Values" ValuesChanged="v => SetFilter(f, v)" Removable="@(!f.Column.FilterPinned)"
+                                  OnRemove="() => RemoveFilter(f)" InitiallyOpen="f.OpenOnAdd" />
+                }
+                @if (_columns.Any(c => c.Filterable && _filters.All(f => f.Column != c)))
+                {
+                    <AzMenuButton Text="Add filter" Icon="@AzIcons.Filter" ShowChevron="false" Appearance="AzButtonAppearance.Subtle" Class="az-grid__addfilter">
+                        @foreach (var column in _columns.Where(c => c.Filterable && _filters.All(f => f.Column != c)))
+                        {
+                            var c = column;
+                            <AzMenuItem Text="@c.Title" OnClick="() => AddFilter(c)" />
+                        }
+                    </AzMenuButton>
+                }
+                <span class="az-grid__spacer"></span>
+                @ToolbarContent
+                @if (_columns.Any(c => c.Groupable))
+                {
+                    <AzMenuButton Text="@($"Group by: {_columns.FirstOrDefault(c => c.EffectiveKey == GroupBy)?.Title ?? "none"}")" Icon="@AzIcons.Group" Appearance="AzButtonAppearance.Subtle">
+                        <AzMenuItem Text="No grouping" Checked="@(GroupBy is null ? true : null)" OnClick="() => SetGroup(null)" />
+                        @foreach (var column in _columns.Where(c => c.Groupable))
+                        {
+                            var c = column;
+                            <AzMenuItem Text="@c.Title" Checked="@(GroupBy == c.EffectiveKey ? true : null)" OnClick="() => SetGroup(c.EffectiveKey)" />
+                        }
+                    </AzMenuButton>
+                }
+                @if (ShowColumnChooser)
+                {
+                    <span @ref="_chooserEl" style="display:inline-flex">
+                        <AzButton Appearance="AzButtonAppearance.Subtle" Icon="@AzIcons.Columns" aria-haspopup="dialog" aria-expanded="@(_chooserOpen ? "true" : "false")" OnClick="() => _chooserOpen = !_chooserOpen">Manage view</AzButton>
+                    </span>
+                    <AzPopup @bind-Open="_chooserOpen" Anchor="_chooserEl" Placement="AzPlacement.BottomEnd" AutoFocus="true" Role="dialog" AriaLabel="Edit columns">
+                        <div class="az-grid__chooser">
+                            <div class="az-grid__chooser-title">Edit columns</div>
+                            <ul>
+                                @for (var i = 0; i < _columns.Count; i++)
+                                {
+                                    var index = i;
+                                    var c = _columns[i];
+                                    <li>
+                                        <AzCheckbox Value="c.IsVisible" ValueChanged="v => c.VisibleOverride = v" Disabled="@(!c.Hideable)" Label="@c.Title" />
+                                        <span class="az-grid__spacer"></span>
+                                        <button type="button" class="az-grid__mini" aria-label="@($"Move {c.Title} up")" disabled="@(index == 0)" @onclick="() => MoveColumn(index, index - 1)"><AzIcon Name="@AzIcons.ArrowUp" Size="12" /></button>
+                                        <button type="button" class="az-grid__mini" aria-label="@($"Move {c.Title} down")" disabled="@(index == _columns.Count - 1)" @onclick="() => MoveColumn(index, index + 1)"><AzIcon Name="@AzIcons.ArrowDown" Size="12" /></button>
+                                    </li>
+                                }
+                            </ul>
+                            <div class="az-grid__chooser-foot"><AzLink OnClick="ResetColumns">Reset to default</AzLink></div>
+                        </div>
+                    </AzPopup>
+                }
+                @if (ShowExport)
+                {
+                    <AzButton Appearance="AzButtonAppearance.Subtle" Icon="@AzIcons.Download" OnClick="ExportCsvAsync">Export to CSV</AzButton>
+                }
+            </div>
+        }
+        @if (ShowSummary)
+        {
+            <div class="az-grid__summary" aria-live="polite">
+                @if (!Loading)
+                {
+                    <span>@(_total == 0 ? "No records" : Paged ? $"Showing {(_page - 1) * PageSize + 1} to {Math.Min(_page * PageSize, _total)} of {_total:N0} records." : $"Showing {_total:N0} records.")</span>
+                    @if (_selected.Count > 0)
+                    {
+                        <span class="az-grid__selcount">@_selected.Count selected</span>
+                    }
+                }
+            </div>
+        }
+        <div class="az-grid__scroll" style="@(Height is null ? (Virtualize ? "height:480px" : null) : $"height:{Height}")">
+            <table class="az-grid__table" style="min-width:@(minWidth.Px())px" aria-rowcount="@_total" aria-busy="@(Loading ? "true" : "false")" aria-label="@AriaLabel">
+                <thead>
+                    <tr>
+                        @if (Multi)
+                        {
+                            var all = _pageItems.Count > 0 && _pageItems.All(_selected.Contains);
+                            var some = !all && _pageItems.Any(_selected.Contains);
+                            <th class="az-grid__th az-grid__th--check" scope="col"><AzCheckbox Value="all" Indeterminate="some" ValueChanged="SelectAll" AriaLabel="Select all" /></th>
+                        }
+                        @foreach (var column in cols)
+                        {
+                            var c = column;
+                            var sorted = _sortKey == c.EffectiveKey;
+                            <th @ref="c.HeaderEl" @key="c" scope="col" class="az-grid__th @(c.AlignEnd ? "az-grid__th--end" : null) @(_dragCol == c ? "az-grid__th--drag" : null)" style="@(c.EffectiveWidth is { } w ? $"width:{w.Px()}px" : null)"
+                                aria-sort="@(sorted ? (_sortDesc ? "descending" : "ascending") : null)" draggable="@(Reorderable ? "true" : "false")" data-az-drag="@(Reorderable ? "" : null)"
+                                @ondragstart="() => _dragCol = c" @ondragover:preventDefault="true" @ondrop="() => DropColumn(c)" @ondragend="() => _dragCol = null">
+                                @if (c.Sortable && c.Field is not null)
+                                {
+                                    <button type="button" class="az-grid__sort" title="@($"Sort by {c.Title}")" @onclick="() => Sort(c)">
+                                        <span class="az-grid__thtext">@c.Title</span>
+                                        @if (sorted)
+                                        {
+                                            <AzIcon Name="@(_sortDesc ? AzIcons.ArrowDown : AzIcons.ArrowUp)" Size="12" />
+                                        }
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="az-grid__thtext">@c.Title</span>
+                                }
+                                @if (c.Resizable)
+                                {
+                                    <span class="az-grid__resizer" data-az-nodrag aria-hidden="true" @onpointerdown="e => StartResize(c, e)" @onclick:stopPropagation="true"></span>
+                                }
+                            </th>
+                        }
+                        @if (RowMenu is not null)
+                        {
+                            <th class="az-grid__th az-grid__th--menu" scope="col"><span class="az-sr-only">Actions</span></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Loading)
+                    {
+                        @for (var i = 0; i < 8; i++)
+                        {
+                            <tr class="az-grid__row">
+                                @for (var j = 0; j < span; j++)
+                                {
+                                    <td class="az-grid__td"><AzShimmer Height="12px" Width="@(j % 3 == 0 ? "80%" : "55%")" /></td>
+                                }
+                            </tr>
+                        }
+                    }
+                    else if (_rows.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="@span" class="az-grid__empty">
+                                @if (EmptyContent is not null)
+                                {
+                                    @EmptyContent
+                                }
+                                else
+                                {
+                                    <AzEmptyState Icon="@AzIcons.Search" Title="@EmptyText" Description="Try changing or clearing your filters." />
+                                }
+                            </td>
+                        </tr>
+                    }
+                    else if (Virtualize)
+                    {
+                        <Virtualize Items="_rows" ItemSize="RowHeight" SpacerElement="tr" OverscanCount="12" Context="row">
+                            @RenderRow(row, cols, span)
+                        </Virtualize>
+                    }
+                    else
+                    {
+                        @foreach (var row in _rows)
+                        {
+                            @RenderRow(row, cols, span)
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Paged)
+        {
+            <div class="az-grid__footer">
+                <AzPagination Page="_page" PageChanged="SetPage" PageSize="PageSize" TotalItems="_total" ShowSummary="false" />
+            </div>
+        }
+    </div>
+</AzDefer>
+
+@code {
+    private sealed class FilterState(AzColumn<TItem> column)
+    {
+        public AzColumn<TItem> Column { get; } = column;
+        public IReadOnlyCollection<string>? Values { get; set; }
+        public bool OpenOnAdd { get; set; }
+    }
+
+    private readonly record struct Row(TItem Item, string? Group, int Count);
+
+    private readonly List<AzColumn<TItem>> _columns = [];
+    private List<AzColumn<TItem>>? _defaultOrder;
+    private readonly List<FilterState> _filters = [];
+    private readonly HashSet<string> _collapsed = [];
+    private HashSet<TItem> _selected = [];
+    private IReadOnlyCollection<TItem>? _lastSelected;
+    private List<Row> _rows = [];
+    private List<TItem> _pageItems = [], _all = [];
+    private string _search = "";
+    private string? _sortKey;
+    private bool _sortDesc, _chooserOpen;
+    private int _page = 1, _total;
+    private AzColumn<TItem>? _dragCol;
+    private ElementReference _chooserEl;
+    private DotNetObjectReference<AzDataGrid<TItem>>? _ref;
+
+    /// <summary>The rows.</summary>
+    [Parameter, EditorRequired] public IEnumerable<TItem>? Items { get; set; }
+    /// <summary>The column definitions (<c>AzColumn</c>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Row selection mode. Multiple shows checkboxes and a select-all box.</summary>
+    [Parameter] public AzSelectionMode SelectionMode { get; set; }
+    /// <summary>The selected rows.</summary>
+    [Parameter] public IReadOnlyCollection<TItem>? SelectedItems { get; set; }
+    /// <summary>Raised when the selection changes.</summary>
+    [Parameter] public EventCallback<IReadOnlyCollection<TItem>> SelectedItemsChanged { get; set; }
+    /// <summary>Rows per page; 0 disables paging.</summary>
+    [Parameter] public int PageSize { get; set; }
+    /// <summary>Current page, starting at 1.</summary>
+    [Parameter] public int Page { get; set; } = 1;
+    /// <summary>Raised when the page changes.</summary>
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+    /// <summary>Renders only the visible rows (for large lists). Needs a fixed <see cref="Height"/> and disables paging.</summary>
+    [Parameter] public bool Virtualize { get; set; }
+    /// <summary>Row height in pixels, used by virtualization.</summary>
+    [Parameter] public float RowHeight { get; set; } = 33;
+    /// <summary>CSS height of the scroll area; the header stays visible while rows scroll.</summary>
+    [Parameter] public string? Height { get; set; }
+    /// <summary>Key of the column the rows are grouped by.</summary>
+    [Parameter] public string? GroupBy { get; set; }
+    /// <summary>Raised when the grouping changes.</summary>
+    [Parameter] public EventCallback<string?> GroupByChanged { get; set; }
+    /// <summary>Key of the column sorted initially.</summary>
+    [Parameter] public string? DefaultSortKey { get; set; }
+    /// <summary>Sorts the initial sort column descending.</summary>
+    [Parameter] public bool DefaultSortDescending { get; set; }
+    /// <summary>Shows shimmer rows instead of data.</summary>
+    [Parameter] public bool Loading { get; set; }
+    /// <summary>Shows the toolbar (search, filters, manage view, export).</summary>
+    [Parameter] public bool ShowToolbar { get; set; } = true;
+    /// <summary>Shows the text filter box.</summary>
+    [Parameter] public bool ShowSearch { get; set; } = true;
+    /// <summary>Placeholder of the text filter box.</summary>
+    [Parameter] public string SearchPlaceholder { get; set; } = "Filter for any field...";
+    /// <summary>Shows the "Manage view" column chooser.</summary>
+    [Parameter] public bool ShowColumnChooser { get; set; } = true;
+    /// <summary>Shows the "Export to CSV" button.</summary>
+    [Parameter] public bool ShowExport { get; set; } = true;
+    /// <summary>Shows the record count line.</summary>
+    [Parameter] public bool ShowSummary { get; set; } = true;
+    /// <summary>Allows reordering columns by dragging their headers.</summary>
+    [Parameter] public bool Reorderable { get; set; } = true;
+    /// <summary>File name used by the CSV export.</summary>
+    [Parameter] public string ExportFileName { get; set; } = "export.csv";
+    /// <summary>Title of the empty state.</summary>
+    [Parameter] public string EmptyText { get; set; } = "No results";
+    /// <summary>Accessible label of the table.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+    /// <summary>Extra toolbar content.</summary>
+    [Parameter] public RenderFragment? ToolbarContent { get; set; }
+    /// <summary>Custom empty state.</summary>
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+    /// <summary>Menu items for the row "..." button.</summary>
+    [Parameter] public RenderFragment<TItem>? RowMenu { get; set; }
+    /// <summary>Returns an extra CSS class for a row.</summary>
+    [Parameter] public Func<TItem, string?>? RowClass { get; set; }
+    /// <summary>Raised when a row is clicked.</summary>
+    [Parameter] public EventCallback<TItem> OnRowClick { get; set; }
+
+    private bool Multi => SelectionMode == AzSelectionMode.Multiple;
+    private bool Paged => PageSize > 0 && !Virtualize;
+
+    /// <summary>The rows after filtering and sorting (all pages).</summary>
+    public IReadOnlyList<TItem> FilteredItems => _all;
+
+    internal void AddColumn(AzColumn<TItem> column) => _columns.Add(column);
+    internal void RemoveColumn(AzColumn<TItem> column) => _columns.Remove(column);
+
+    protected override void OnInitialized()
+    {
+        _sortKey = DefaultSortKey;
+        _sortDesc = DefaultSortDescending;
+    }
+
+    protected override void OnParametersSet()
+    {
+        _page = Math.Max(1, Page);
+        if (SelectedItems is not null && !ReferenceEquals(SelectedItems, _lastSelected))
+        {
+            _selected = [.. SelectedItems];
+            _lastSelected = SelectedItems;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Js.EnsureLoadedAsync();
+    }
+
+    private void Process()
+    {
+        _defaultOrder ??= [.. _columns];
+        foreach (var c in _columns.Where(c => c.FilterPinned && _filters.All(f => f.Column != c))) _filters.Add(new FilterState(c));
+        _filters.RemoveAll(f => !_columns.Contains(f.Column));
+
+        IEnumerable<TItem> query = Items ?? [];
+        foreach (var f in _filters)
+        {
+            if (f.Values is not { } values) continue;
+            var column = f.Column;
+            var set = values.ToHashSet();
+            query = query.Where(i => set.Contains(column.Text(i)));
+        }
+        if (!string.IsNullOrWhiteSpace(_search))
+        {
+            var text = _search.Trim();
+            var searchable = _columns.Where(c => c.IsVisible && c.Field is not null).ToList();
+            query = query.Where(i => searchable.Any(c => c.Text(i).Contains(text, StringComparison.OrdinalIgnoreCase)));
+        }
+        if (_columns.FirstOrDefault(c => c.EffectiveKey == _sortKey) is { } sort)
+        {
+            query = _sortDesc ? query.OrderByDescending(sort.Value, AzValueComparer.Instance) : query.OrderBy(sort.Value, AzValueComparer.Instance);
+        }
+        var group = _columns.FirstOrDefault(c => c.EffectiveKey == GroupBy);
+        if (group is not null) query = query.OrderBy(group.Text, StringComparer.CurrentCultureIgnoreCase);
+
+        _all = query.ToList();
+        _total = _all.Count;
+        if (Paged)
+        {
+            _page = Math.Clamp(_page, 1, Math.Max(1, (int)Math.Ceiling(_total / (double)PageSize)));
+            _pageItems = _all.Skip((_page - 1) * PageSize).Take(PageSize).ToList();
+        }
+        else
+        {
+            _pageItems = _all;
+        }
+
+        _rows = new List<Row>(_pageItems.Count);
+        if (group is null)
+        {
+            foreach (var item in _pageItems) _rows.Add(new Row(item, null, 0));
+        }
+        else
+        {
+            foreach (var g in _pageItems.GroupBy(group.Text))
+            {
+                _rows.Add(new Row(default!, g.Key, g.Count()));
+                if (_collapsed.Contains(g.Key)) continue;
+                foreach (var item in g) _rows.Add(new Row(item, null, 0));
+            }
+        }
+    }
+
+    private RenderFragment RenderRow(Row row, List<AzColumn<TItem>> cols, int span) => @<text>
+        @if (row.Group is not null)
+        {
+            var open = !_collapsed.Contains(row.Group);
+            <tr class="az-grid__group">
+                <td colspan="@span">
+                    <button type="button" aria-expanded="@(open ? "true" : "false")" @onclick="() => ToggleGroup(row.Group)">
+                        <AzIcon Name="@(open ? AzIcons.ChevronDown : AzIcons.ChevronRight)" Size="12" />
+                        <span>@(row.Group.Length == 0 ? "(none)" : row.Group)</span>
+                        <span class="az-grid__groupcount">(@row.Count)</span>
+                    </button>
+                </td>
+            </tr>
+        }
+        else
+        {
+            var item = row.Item;
+            var selected = _selected.Contains(item);
+            <tr class="az-grid__row @(selected ? "az-grid__row--selected" : null) @(OnRowClick.HasDelegate || SelectionMode == AzSelectionMode.Single ? "az-grid__row--click" : null) @RowClass?.Invoke(item)"
+                aria-selected="@(SelectionMode == AzSelectionMode.None ? null : selected ? "true" : "false")" @onclick="() => RowClick(item)">
+                @if (Multi)
+                {
+                    <td class="az-grid__td az-grid__td--check" @onclick:stopPropagation="true"><AzCheckbox Value="selected" ValueChanged="v => Select(item, v)" AriaLabel="Select row" /></td>
+                }
+                @foreach (var c in cols)
+                {
+                    <td class="az-grid__td @(c.AlignEnd ? "az-grid__td--end" : null)">
+                        @if (c.ChildContent is not null)
+                        {
+                            @c.ChildContent(item)
+                        }
+                        else
+                        {
+                            var text = c.Text(item);
+                            <span title="@text">@text</span>
+                        }
+                    </td>
+                }
+                @if (RowMenu is not null)
+                {
+                    <td class="az-grid__td az-grid__td--menu" @onclick:stopPropagation="true">
+                        <AzMenuButton IconOnly="true" Icon="@AzIcons.More" Appearance="AzButtonAppearance.Subtle" ShowChevron="false" AriaLabel="More actions" Placement="AzPlacement.BottomEnd">@RowMenu(item)</AzMenuButton>
+                    </td>
+                }
+            </tr>
+        }
+    </text>;
+
+    private List<string> Distinct(AzColumn<TItem> column)
+        => (Items ?? []).Select(column.Text).Distinct().OrderBy(v => v, StringComparer.CurrentCultureIgnoreCase).Take(500).ToList();
+
+    private async Task ResetPage()
+    {
+        if (_page == 1) return;
+        _page = 1;
+        await PageChanged.InvokeAsync(1);
+    }
+
+    private Task SetSearch(string? text)
+    {
+        _search = text ?? "";
+        return ResetPage();
+    }
+
+    private Task SetFilter(FilterState filter, IReadOnlyCollection<string>? values)
+    {
+        filter.Values = values;
+        filter.OpenOnAdd = false;
+        return ResetPage();
+    }
+
+    private void AddFilter(AzColumn<TItem> column) => _filters.Add(new FilterState(column) { OpenOnAdd = true });
+
+    private Task RemoveFilter(FilterState filter)
+    {
+        _filters.Remove(filter);
+        return ResetPage();
+    }
+
+    private async Task SetGroup(string? key)
+    {
+        GroupBy = key;
+        _collapsed.Clear();
+        await GroupByChanged.InvokeAsync(key);
+    }
+
+    private void ToggleGroup(string group)
+    {
+        if (!_collapsed.Remove(group)) _collapsed.Add(group);
+    }
+
+    private void Sort(AzColumn<TItem> column)
+    {
+        if (_sortKey != column.EffectiveKey) { _sortKey = column.EffectiveKey; _sortDesc = false; }
+        else if (!_sortDesc) _sortDesc = true;
+        else _sortKey = null;
+    }
+
+    private async Task SetPage(int page)
+    {
+        _page = page;
+        await PageChanged.InvokeAsync(page);
+    }
+
+    private void MoveColumn(int from, int to)
+    {
+        var column = _columns[from];
+        _columns.RemoveAt(from);
+        _columns.Insert(to, column);
+    }
+
+    private void DropColumn(AzColumn<TItem> target)
+    {
+        var dragged = _dragCol;
+        _dragCol = null;
+        if (dragged is null || dragged == target) return;
+        var to = _columns.IndexOf(target);
+        _columns.Remove(dragged);
+        _columns.Insert(Math.Min(to, _columns.Count), dragged);
+    }
+
+    private void ResetColumns()
+    {
+        if (_defaultOrder is not null)
+        {
+            _columns.Clear();
+            _columns.AddRange(_defaultOrder);
+        }
+        foreach (var c in _columns) { c.VisibleOverride = null; c.PixelWidth = null; }
+    }
+
+    private async Task StartResize(AzColumn<TItem> column, PointerEventArgs e)
+    {
+        _ref ??= DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("trackDrag", _ref, new { startX = e.ClientX, startY = e.ClientY, target = column.HeaderEl, prop = "width", min = 48, token = column.EffectiveKey });
+    }
+
+    /// <summary>Called from script when a column resize drag ends.</summary>
+    [JSInvokable]
+    public void OnDragEnd(double dx, double dy, double size, string token)
+    {
+        if (_columns.FirstOrDefault(c => c.EffectiveKey == token) is not { } column) return;
+        column.PixelWidth = size;
+        StateHasChanged();
+    }
+
+    private async Task SelectionChanged()
+    {
+        _lastSelected = _selected.ToList();
+        SelectedItems = _lastSelected;
+        await SelectedItemsChanged.InvokeAsync(_lastSelected);
+    }
+
+    private Task Select(TItem item, bool selected)
+    {
+        if (selected) _selected.Add(item); else _selected.Remove(item);
+        return SelectionChanged();
+    }
+
+    private Task SelectAll(bool select)
+    {
+        foreach (var item in _pageItems)
+        {
+            if (select) _selected.Add(item); else _selected.Remove(item);
+        }
+        return SelectionChanged();
+    }
+
+    /// <summary>Clears the selection.</summary>
+    public Task ClearSelectionAsync()
+    {
+        _selected.Clear();
+        return SelectionChanged();
+    }
+
+    private async Task RowClick(TItem item)
+    {
+        if (SelectionMode == AzSelectionMode.Single)
+        {
+            _selected.Clear();
+            _selected.Add(item);
+            await SelectionChanged();
+        }
+        await OnRowClick.InvokeAsync(item);
+    }
+
+    /// <summary>Builds CSV text for the filtered rows and visible columns.</summary>
+    public string GetCsv()
+    {
+        static string Escape(string s) => s.Contains('"') || s.Contains(',') || s.Contains('\n') || s.Contains('\r') ? $"\"{s.Replace("\"", "\"\"")}\"" : s;
+        var cols = _columns.Where(c => c.IsVisible && c.Field is not null).ToList();
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine(string.Join(",", cols.Select(c => Escape(c.Title))));
+        foreach (var item in _all) sb.AppendLine(string.Join(",", cols.Select(c => Escape(c.Text(item)))));
+        return sb.ToString();
+    }
+
+    /// <summary>Downloads the filtered rows as a CSV file.</summary>
+    public async Task ExportCsvAsync() => await Js.InvokeVoidAsync("downloadText", ExportFileName, GetCsv(), "text/csv");
+
+    public void Dispose() => _ref?.Dispose();
+}

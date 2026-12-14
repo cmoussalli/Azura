@@ -1,0 +1,172 @@
+@page "/create"
+@inject INotificationService Notifications
+@inject NavigationManager Nav
+<DemoPage Title="Create a web app" Subtitle="AzWizard" Icon="@AzIcons.Globe" Parent="All resources" ParentHref="resources">
+    <div style="height:calc(100vh - 190px);min-height:420px;max-width:860px">
+        <AzWizard @bind-ActiveIndex="_step" OnCreate="CreateAsync" Busy="_busy">
+            <AzWizardStep Title="Basics" Validate="() => _basicsContext.Validate()">
+                <EditForm EditContext="_basicsContext">
+                    <DataAnnotationsValidator />
+                    <AzFormSection Title="Project details" Description="Select the subscription to manage deployed resources and costs. Use resource groups like folders to organize and manage all your resources.">
+                        <AzFormField Label="Subscription" Required="true" Inline="true" Info="All resources in a subscription are billed together.">
+                            <AzSubscriptionSelector @bind-Value="_basics.Subscription" Subscriptions="DemoData.Subscriptions" />
+                        </AzFormField>
+                        <AzFormField Label="Resource group" Required="true" Inline="true" Info="A resource group is a collection of resources that share the same lifecycle, permissions, and policies.">
+                            <AzResourceGroupSelector @bind-Value="_basics.ResourceGroup" ResourceGroups="DemoData.ResourceGroups" />
+                        </AzFormField>
+                    </AzFormSection>
+                    <AzFormSection Title="Instance details">
+                        <AzFormField Label="Name" Required="true" Inline="true" Description="The name must be unique and 2-40 characters long.">
+                            <AzTextBox @bind-Value="_basics.Name" Suffix=".azura.example" Placeholder="Web app name" IsValid="@(_basics.Name is { Length: > 1 } && !_basicsContext.GetValidationMessages(() => _basics.Name).Any())" />
+                        </AzFormField>
+                        <AzFormField Label="Publish" Required="true" Inline="true">
+                            <AzRadioGroup TValue="string" @bind-Value="_basics.Publish" Items="PublishOptions" Buttons="true" />
+                        </AzFormField>
+                        <AzFormField Label="Runtime stack" Required="true" Inline="true">
+                            <AzDropdown TValue="string" @bind-Value="_basics.Runtime" Items="Runtimes" Placeholder="Select a runtime stack" Searchable="true" />
+                        </AzFormField>
+                        <AzFormField Label="Region" Required="true" Inline="true" Info="Choose the region closest to your users.">
+                            <AzRegionSelector @bind-Value="_basics.Region" Recommended="@(new[] { "eastus", "westeurope", "southeastasia" })" />
+                        </AzFormField>
+                        <AzFormField Label="Instances" Inline="true">
+                            <AzSlider @bind-Value="_basics.Instances" Min="1" Max="10" ShowValueBox="true" AriaLabel="Instances" />
+                        </AzFormField>
+                    </AzFormSection>
+                </EditForm>
+            </AzWizardStep>
+            <AzWizardStep Title="Networking" Validate="() => _networkContext.Validate()">
+                <EditForm EditContext="_networkContext">
+                    <DataAnnotationsValidator />
+                    <AzFormSection Title="Network access" Description="Web apps can be reached from the internet by default. You can restrict access to a virtual network.">
+                        <AzFormField Label="Enable public access" Inline="true">
+                            <AzToggle @bind-Value="_network.PublicAccess" />
+                        </AzFormField>
+                        <AzFormField Label="Enable network injection" Inline="true">
+                            <AzToggle @bind-Value="_network.Injection" />
+                        </AzFormField>
+                        @if (_network.Injection)
+                        {
+                            <AzFormField Label="Virtual network" Required="true" Inline="true">
+                                <AzDropdown TValue="string" @bind-Value="_network.VirtualNetwork" Items="Networks" Placeholder="Select a virtual network" />
+                            </AzFormField>
+                        }
+                        <AzFormField Label="Inbound ports" Inline="true">
+                            <div class="az-row">
+                                <AzCheckbox @bind-Value="_network.Http" Label="HTTP (80)" />
+                                <AzCheckbox @bind-Value="_network.Https" Label="HTTPS (443)" />
+                                <AzCheckbox @bind-Value="_network.Ssh" Label="SSH (22)" />
+                            </div>
+                        </AzFormField>
+                        @if (_network.Ssh && _network.PublicAccess)
+                        {
+                            <AzMessageBar Severity="AzSeverity.Warning">Opening SSH to the internet is only recommended for testing.</AzMessageBar>
+                        }
+                    </AzFormSection>
+                </EditForm>
+            </AzWizardStep>
+            <AzWizardStep Title="Tags" Validate="() => _tagEditor?.IsValid ?? true">
+                <AzFormSection Description="Tags are name/value pairs that enable you to categorize resources and view consolidated billing by applying the same tag to multiple resources.">
+                    <AzTagEditor @ref="_tagEditor" @bind-Tags="_tags" NameSuggestions="@(new[] { "env", "owner", "cost-center", "project" })" ValueSuggestions="@(new[] { "prod", "dev", "test" })" />
+                </AzFormSection>
+            </AzWizardStep>
+            <AzWizardStep Title="Review + create" IsReview="true">
+                <AzFormSection Title="Basics">
+                    <AzPropertyList LabelWidth="200px">
+                        <AzProperty Label="Subscription" Value="@_basics.Subscription" />
+                        <AzProperty Label="Resource group" Value="@_basics.ResourceGroup" />
+                        <AzProperty Label="Name" Value="@_basics.Name" />
+                        <AzProperty Label="Publish" Value="@_basics.Publish" />
+                        <AzProperty Label="Runtime stack" Value="@_basics.Runtime" />
+                        <AzProperty Label="Region" Value="@AzRegion.Defaults.FirstOrDefault(r => r.Name == _basics.Region)?.DisplayName" />
+                        <AzProperty Label="Instances" Value="@_basics.Instances.ToString()" />
+                    </AzPropertyList>
+                </AzFormSection>
+                <AzFormSection Title="Networking">
+                    <AzPropertyList LabelWidth="200px">
+                        <AzProperty Label="Public access" Value="@(_network.PublicAccess ? "Enabled" : "Disabled")" />
+                        <AzProperty Label="Virtual network" Value="@(_network.Injection ? _network.VirtualNetwork : "None")" />
+                        <AzProperty Label="Inbound ports" Value="@string.Join(", ", new[] { _network.Http ? "80" : null, _network.Https ? "443" : null, _network.Ssh ? "22" : null }.Where(p => p is not null))" />
+                    </AzPropertyList>
+                </AzFormSection>
+                <AzFormSection Title="Tags">
+                    <AzTagList Tags="_tags" EmptyText="None" />
+                </AzFormSection>
+            </AzWizardStep>
+        </AzWizard>
+    </div>
+</DemoPage>
+
+@code {
+    private static readonly List<AzOption<string>> PublishOptions = AzOption.From("Code", "Container", "Static site");
+    private static readonly List<AzOption<string>> Runtimes =
+    [
+        new(".NET 10", ".NET 10 (LTS)") { Group = ".NET" }, new(".NET 9", ".NET 9") { Group = ".NET" },
+        new("Node 24", "Node 24 LTS") { Group = "Node" }, new("Node 22", "Node 22 LTS") { Group = "Node" },
+        new("Python 3.14", "Python 3.14") { Group = "Python" }, new("Python 3.13", "Python 3.13") { Group = "Python" },
+        new("Java 25", "Java 25") { Group = "Java" }, new("PHP 8.4", "PHP 8.4") { Group = "PHP", Disabled = true, Description = "(retired)" }
+    ];
+    private static readonly List<AzOption<string>> Networks = AzOption.From("vnet-gateway-prod", "vnet-shared", "vnet-dev");
+
+    private readonly BasicsModel _basics = new();
+    private readonly NetworkModel _network = new();
+    private EditContext _basicsContext = default!, _networkContext = default!;
+    private IList<AzTag> _tags = [new AzTag("env", "dev")];
+    private AzTagEditor? _tagEditor;
+    private int _step;
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        _basicsContext = new EditContext(_basics);
+        _networkContext = new EditContext(_network);
+    }
+
+    private async Task CreateAsync()
+    {
+        _busy = true;
+        var notification = Notifications.Add("Deployment in progress", $"Deploying {_basics.Name} to resource group {_basics.ResourceGroup}.", AzNotificationStatus.InProgress);
+        for (var i = 1; i <= 6; i++)
+        {
+            await Task.Delay(450);
+            Notifications.Update(notification, progress: i / 6.0);
+        }
+        DemoData.Resources.Insert(0, new Resource
+        {
+            Name = _basics.Name!, Type = "Web app", Icon = AzIcons.Globe, Color = "#4f6bed", ResourceGroup = _basics.ResourceGroup!, Subscription = _basics.Subscription!,
+            Location = AzRegion.Defaults.First(r => r.Name == _basics.Region).DisplayName, Tags = _tags.ToList(), Created = DateTime.Now
+        });
+        notification.ActionText = "Go to resource";
+        notification.ActionHref = $"resources?open={Uri.EscapeDataString(_basics.Name!)}";
+        Notifications.Update(notification, AzNotificationStatus.Succeeded, "Deployment succeeded", $"Deployment of {_basics.Name} to resource group {_basics.ResourceGroup} was successful.");
+        _busy = false;
+        Nav.NavigateTo(notification.ActionHref);
+    }
+
+    private sealed class BasicsModel
+    {
+        [Required(ErrorMessage = "Select a subscription.")] public string? Subscription { get; set; } = "Development";
+        [Required(ErrorMessage = "Select a resource group.")] public string? ResourceGroup { get; set; }
+        [Required(ErrorMessage = "The name must not be empty.")]
+        [RegularExpression("^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$", ErrorMessage = "Use 2-40 lowercase letters, digits and hyphens; the name cannot start or end with a hyphen.")]
+        public string? Name { get; set; }
+        [Required] public string? Publish { get; set; } = "Code";
+        [Required(ErrorMessage = "Select a runtime stack.")] public string? Runtime { get; set; }
+        [Required(ErrorMessage = "Select a region.")] public string? Region { get; set; } = "eastus";
+        public double Instances { get; set; } = 2;
+    }
+
+    private sealed class NetworkModel : IValidatableObject
+    {
+        public bool PublicAccess { get; set; } = true;
+        public bool Injection { get; set; }
+        public string? VirtualNetwork { get; set; }
+        public bool Http { get; set; }
+        public bool Https { get; set; } = true;
+        public bool Ssh { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (Injection && string.IsNullOrEmpty(VirtualNetwork)) yield return new ValidationResult("Select a virtual network.", [nameof(VirtualNetwork)]);
+        }
+    }
+}

@@ -1,0 +1,88 @@
+@page "/components/pickers"
+<DemoPage Title="Pickers" Subtitle="AzDropdown, AzComboBox, AzDatePicker, AzTimePicker, AzDateRangePicker, selectors, AzFileUpload, AzCopyField" Icon="@AzIcons.Calendar" Parent="All services">
+    <DemoSection Title="Dropdown" Description="Single select, searchable with grouped options, multi-select with checkboxes and 'Select all', and footer content such as a 'Create new' link. Arrow keys, Home/End, Enter and Escape work in the list." Code="@Snip.Dropdown"
+                 Params="Items|IEnumerable&lt;AzOption&lt;TValue&gt;&gt;|Options (value, text, group, description, icon, disabled).
+                         Multiple / Values|bool / IReadOnlyCollection&lt;TValue&gt;|Multi-select with checkboxes; bind the Values parameter.
+                         Searchable|bool|Adds a filter box.
+                         FooterContent|RenderFragment|Content under the list.">
+        <div class="demo-grid2">
+            <AzFormField Label="Single select"><AzDropdown TValue="string" @bind-Value="_size" Items="Sizes" Placeholder="Select a size" /></AzFormField>
+            <AzFormField Label="Searchable, grouped"><AzDropdown TValue="string" @bind-Value="_runtime" Items="Runtimes" Searchable="true" Placeholder="Select a runtime stack" /></AzFormField>
+            <AzFormField Label="Multi-select"><AzDropdown TValue="string" @bind-Values="_locations" Items="Locations" Multiple="true" Placeholder="Select locations" /></AzFormField>
+            <AzFormField Label="With footer link">
+                <AzDropdown @ref="_planDropdown" TValue="string" @bind-Value="_plan" Items="_plans" Placeholder="Select a plan">
+                    <FooterContent><AzLink OnClick="AddPlan">Create new plan</AzLink></FooterContent>
+                </AzDropdown>
+            </AzFormField>
+        </div>
+        <div class="demo-out">Size: @_size · Runtime: @_runtime · Locations: @string.Join(", ", _locations) · Plan: @_plan</div>
+    </DemoSection>
+
+    <DemoSection Title="Combo box, date and time" Description="Autocomplete from a list or an async source; a date picker with a keyboard-operable calendar; a time picker; and the metrics-style time range picker with presets and a custom range." Code="@Snip.Pickers">
+        <div class="demo-grid2">
+            <AzFormField Label="Combo box" Description="Type to filter or enter your own value."><AzComboBox @bind-Value="_vmSize" Items="VmSizes" Placeholder="Select or type a size" /></AzFormField>
+            <AzFormField Label="Async autocomplete" Description="Searches resource names after a short delay."><AzComboBox @bind-Value="_resourceName" SearchFunc="SearchResources" Placeholder="Start typing a resource name" /></AzFormField>
+            <AzFormField Label="Date"><AzDatePicker @bind-Value="_date" Min="DateOnly.FromDateTime(DateTime.Today.AddYears(-1))" /></AzFormField>
+            <AzFormField Label="Time"><AzTimePicker @bind-Value="_time" /></AzFormField>
+            <AzFormField Label="Time range"><AzDateRangePicker @bind-Value="_range" /></AzFormField>
+            <AzFormField Label="Time range (compact)"><AzDateRangePicker @bind-Value="_range" Compact="true" /></AzFormField>
+        </div>
+        <div class="demo-out">Size: @_vmSize · Resource: @_resourceName · Date: @_date · Time: @_time · Range: @_range.Start.ToString("g") to @_range.End.ToString("g")</div>
+    </DemoSection>
+
+    <DemoSection Title="Subscription, resource group and region" Description="Composite selectors built on the dropdown. The resource group selector has the 'Create new' callout with name validation; the region selector groups regions by geography with a recommended group.">
+        <div class="demo-form">
+            <AzFormField Label="Subscription" Required="true" Inline="true"><AzSubscriptionSelector @bind-Value="_subscription" Subscriptions="DemoData.Subscriptions" /></AzFormField>
+            <AzFormField Label="Resource group" Required="true" Inline="true"><AzResourceGroupSelector @bind-Value="_group" ResourceGroups="DemoData.ResourceGroups" /></AzFormField>
+            <AzFormField Label="Region" Required="true" Inline="true"><AzRegionSelector @bind-Value="_region" Recommended="@(new[] { "eastus", "westeurope" })" /></AzFormField>
+        </div>
+        <div class="demo-out">Subscription: @_subscription · Resource group: @_group · Region: @_region</div>
+    </DemoSection>
+
+    <DemoSection Title="File upload and copyable field" Description="A drag-and-drop zone that lists the chosen files, and read-only fields for keys and connection strings with show/hide and copy-to-clipboard with 'Copied' feedback.">
+        <div class="demo-grid2">
+            <AzFileUpload Multiple="true" Accept=".json,.zip,.txt,.png" Hint="JSON, ZIP, TXT or PNG, up to 10 files" OnFilesChanged="files => _files = files.Count" />
+            <div class="az-stack">
+                <AzFormField Label="Endpoint"><AzCopyField Value="https://app-orders-prod.azura.example/api" AriaLabel="Endpoint" /></AzFormField>
+                <AzFormField Label="Primary key"><AzCopyField Value="q8Zr1mXw7cK2pL0vB9sT4yH6uJ3nD5fG8aE1iO7rW2xC4vB6nM9kL0pQ3sT5uY8z==" Secret="true" AriaLabel="Primary key" /></AzFormField>
+                <AzFormField Label="Connection string"><AzCopyField Value="Endpoint=https://app-orders-prod.azura.example;AccessKey=q8Zr1mXw7cK2pL0vB9sT4yH6;" Secret="true" AriaLabel="Connection string" /></AzFormField>
+            </div>
+        </div>
+        <div class="demo-out">Files selected: @_files</div>
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private static readonly List<AzOption<string>> Sizes = AzOption.From("Small", "Medium", "Large", "Extra large");
+    private static readonly List<AzOption<string>> Locations = AzOption.From(DemoData.Locations);
+    private static readonly List<AzOption<string>> Runtimes =
+    [
+        new(".NET 10", ".NET 10 (LTS)") { Group = ".NET" }, new(".NET 9", ".NET 9") { Group = ".NET" }, new("Node 24", "Node 24 LTS") { Group = "Node" },
+        new("Node 22", "Node 22 LTS") { Group = "Node" }, new("Python 3.14", "Python 3.14") { Group = "Python" }, new("Python 3.13", "Python 3.13") { Group = "Python" },
+        new("Java 25", "Java 25") { Group = "Java" }, new("Go 1.25", "Go 1.25") { Group = "Other" }, new("PHP 8.4", "PHP 8.4") { Group = "Other", Disabled = true, Description = "(retired)" }
+    ];
+    private static readonly string[] VmSizes = ["B1s (1 vCPU, 1 GiB)", "B2s (2 vCPUs, 4 GiB)", "D2s (2 vCPUs, 8 GiB)", "D4s (4 vCPUs, 16 GiB)", "D8s (8 vCPUs, 32 GiB)", "E4s (4 vCPUs, 32 GiB)", "F4s (4 vCPUs, 8 GiB)"];
+
+    private readonly List<AzOption<string>> _plans = AzOption.From("plan-shared", "plan-prod-01");
+    private AzDropdown<string>? _planDropdown;
+    private string? _size = "Medium", _runtime, _plan, _vmSize, _resourceName, _subscription = "Production", _group, _region = "eastus";
+    private IReadOnlyCollection<string> _locations = ["East US", "West Europe"];
+    private DateOnly? _date = DateOnly.FromDateTime(DateTime.Today);
+    private TimeOnly? _time = new TimeOnly(9, 30);
+    private AzDateRange _range = AzDateRange.Last(TimeSpan.FromHours(24), "Last 24 hours");
+    private int _files;
+
+    private void AddPlan()
+    {
+        var name = $"plan-new-{_plans.Count:00}";
+        _plans.Add(new AzOption<string>(name, $"(New) {name}"));
+        _plan = name;
+        _planDropdown?.Close();
+    }
+
+    private static async Task<IEnumerable<string>> SearchResources(string text)
+    {
+        await Task.Delay(300);
+        return DemoData.Resources.Where(r => r.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).Select(r => r.Name).Take(8);
+    }
+}

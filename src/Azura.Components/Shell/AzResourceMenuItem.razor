@@ -1,0 +1,58 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IDisposable
+@if (Menu is null || Matches(Menu.Filter))
+{
+    @if (Href is not null)
+    {
+        <a class="@Css" style="@Style" href="@Href" aria-current="@(Selected ? "page" : null)" data-az-nav-item @onclick="Click" @attributes="AdditionalAttributes">@Inner</a>
+    }
+    else
+    {
+        <button type="button" class="@Css" style="@Style" aria-current="@(Selected ? "page" : null)" data-az-nav-item @onclick="Click" @attributes="AdditionalAttributes">@Inner</button>
+    }
+}
+
+@code {
+    [CascadingParameter] private AzResourceMenuState? Menu { get; set; }
+    [CascadingParameter] private AzResourceMenuGroup? Group { get; set; }
+
+    /// <summary>Item text.</summary>
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    /// <summary>Key used for selection; defaults to the text.</summary>
+    [Parameter] public string? Key { get; set; }
+    /// <summary>Icon name.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>CSS colour of the icon.</summary>
+    [Parameter] public string? IconColor { get; set; }
+    /// <summary>Address to navigate to.</summary>
+    [Parameter] public string? Href { get; set; }
+    /// <summary>Raised when the item is clicked.</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    private string EffectiveKey => Key ?? Text;
+    private bool Selected => Menu?.SelectedKey == EffectiveKey;
+    private string Css => Cls("az-rmenu-item", Selected ? "az-rmenu-item--selected" : null);
+
+    private RenderFragment Inner => @<text>
+        <span class="az-rmenu-item__icon">
+            @if (Icon is not null)
+            {
+                <AzIcon Name="@Icon" Color="@IconColor" />
+            }
+        </span>
+        <span class="az-rmenu-item__text">@Text</span>
+    </text>;
+
+    internal bool Matches(string filter) => string.IsNullOrEmpty(filter) || Text.Contains(filter, StringComparison.OrdinalIgnoreCase);
+
+    protected override void OnInitialized() => Group?.Register(this);
+
+    private async Task Click()
+    {
+        if (Menu is not null) await Menu.Select(EffectiveKey);
+        await OnClick.InvokeAsync();
+    }
+
+    public void Dispose() => Group?.Unregister(this);
+}

@@ -1,0 +1,180 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject INotificationService Notifications
+@inject IToastService Toasts
+@inject NavigationManager Nav
+
+<AzPortalShell>
+    <TopBar>
+        <AzTopBar BrandHref="" MenuOpen="@(_docked ? !_collapsed : _menuOpen)" OnMenuClick="ToggleMenu">
+            <BrandContent>
+                <span class="demo-brand">
+                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z" fill="currentColor" opacity=".25" /><path d="M12 6l5 10.5h-2.300l-1-2.200h-3.400l-1 2.200H7z" fill="currentColor" /></svg>
+                    Azura
+                </span>
+            </BrandContent>
+            <ChildContent>
+                <AzGlobalSearch Search="SearchAsync" />
+            </ChildContent>
+            <Actions>
+                <AzTopBarButton Icon="@AzIcons.Terminal" Label="Cloud Shell" Active="_shell" OnClick="() => _shell = !_shell" />
+                <AzTopBarButton Icon="@AzIcons.Bell" Label="Notifications" Badge="Notifications.UnreadCount" Active="_notifications" OnClick="() => Show(ref _notifications)" />
+                <AzTopBarButton Icon="@AzIcons.Settings" Label="Settings" Active="_settings" OnClick="() => Show(ref _settings)" />
+                <AzTopBarButton Icon="@AzIcons.Help" Label="Help" Active="_help" OnClick="() => Show(ref _help)" />
+                <AzTopBarButton Icon="@AzIcons.Feedback" Label="Feedback" Active="_feedback" OnClick="() => Show(ref _feedback)" />
+            </Actions>
+            <Account>
+                <AzAccountMenu Name="Avery Stone" Email="avery@acme.example" Directory="Acme Labs" OnSignOut="@(() => Toasts.Show("Signed out", "This is a demo; nothing happened.", AzStatusKind.Info))">
+                    <AzMenuItem Text="View account" Icon="@AzIcons.Person" />
+                    <AzMenuItem Text="Switch directory" Icon="@AzIcons.Folder" />
+                    <AzMenuItem Text="Portal settings" Icon="@AzIcons.Settings" OnClick="() => Show(ref _settings)" />
+                </AzAccountMenu>
+            </Account>
+        </AzTopBar>
+    </TopBar>
+    <Nav>
+        <AzPortalMenu Mode="@(_docked ? AzPortalMenuMode.Docked : AzPortalMenuMode.Flyout)" @bind-Open="_menuOpen" @bind-Collapsed="_collapsed">
+            <AzNavItem Text="Create a resource" Icon="@AzIcons.Add" Href="create" />
+            <AzNavItem Text="Home" Icon="@AzIcons.Home" Href="" Match="NavLinkMatch.All" />
+            <AzNavItem Text="All services" Icon="@AzIcons.List" Href="services" />
+            <AzNavDivider Title="Favorites" />
+            @foreach (var page in DemoData.Pages.Where(p => _favorites.Contains(p.Href) && p.Href.Length > 0 && p.Href != "create"))
+            {
+                var p = page;
+                <AzNavItem @key="p.Href" Text="@p.Title" Icon="@p.Icon" Href="@p.Href" ShowFavorite="true" Favorite="true" FavoriteChanged="v => SetFavorite(p.Href, v)" />
+            }
+            <AzNavDivider Title="Components" />
+            @foreach (var page in DemoData.Pages.Where(p => p.Href.StartsWith("components/") && !_favorites.Contains(p.Href)))
+            {
+                var p = page;
+                <AzNavItem @key="p.Href" Text="@p.Title" Icon="@p.Icon" Href="@p.Href" ShowFavorite="true" Favorite="false" FavoriteChanged="v => SetFavorite(p.Href, v)" />
+            }
+        </AzPortalMenu>
+    </Nav>
+    <ChildContent>@Body</ChildContent>
+    <Panels>
+        <AzNotificationPanel @bind-Open="_notifications">
+            <HeaderContent><AzLink Href="components/feedback">More events in the activity log</AzLink></HeaderContent>
+        </AzNotificationPanel>
+        <AzContextPane @bind-Open="_settings" Title="Portal settings" Size="AzSize.Small" Modal="false">
+            <div class="az-stack">
+                <AzFormField Label="Theme" Description="System follows your operating system preference.">
+                    <AzThemeSwitcher ShowLabels="false" />
+                </AzFormField>
+                <AzFormField Label="Portal menu behavior">
+                    <AzRadioGroup TValue="bool" @bind-Value="_docked" Items="MenuModes" />
+                </AzFormField>
+                <AzFormField Label="Language">
+                    <AzDropdown TValue="string" @bind-Value="_language" Items="Languages" />
+                </AzFormField>
+            </div>
+        </AzContextPane>
+        <AzContextPane @bind-Open="_help" Title="Help" Subtitle="Azura component library" Size="AzSize.Small" Modal="false">
+            <div class="az-stack">
+                <p>Azura is a Blazor component library for building cloud-portal style user interfaces. This demo site is built entirely with the library.</p>
+                <AzLink Href="services" OnClick="() => _help = false">Browse all components</AzLink>
+                <AzLink Href="components/theming" OnClick="() => _help = false">Theming and design tokens</AzLink>
+                <AzLink Href="components/icons" OnClick="() => _help = false">Icon set</AzLink>
+            </div>
+        </AzContextPane>
+        <AzContextPane @bind-Open="_feedback" Title="Send us feedback" Size="AzSize.Small">
+            <ChildContent>
+                <div class="az-stack">
+                    <AzFormField Label="Are you satisfied with your experience?">
+                        <AzRadioGroup TValue="string" @bind-Value="_rating" Items="Ratings" Buttons="true" />
+                    </AzFormField>
+                    <AzFormField Label="Tell us about your experience" Required="true">
+                        <AzTextArea @bind-Value="_feedbackText" Rows="6" Placeholder="Do not include private information." />
+                    </AzFormField>
+                </div>
+            </ChildContent>
+            <Footer>
+                <AzButton Appearance="AzButtonAppearance.Primary" Disabled="@string.IsNullOrWhiteSpace(_feedbackText)" OnClick="SubmitFeedback">Submit feedback</AzButton>
+                <AzButton OnClick="() => _feedback = false">Cancel</AzButton>
+            </Footer>
+        </AzContextPane>
+    </Panels>
+    <Dock>
+        <AzDockPanel @bind-Open="_shell" Title="Cloud Shell" Icon="@AzIcons.Terminal" Height="220">
+            <Toolbar>
+                <AzButton Appearance="AzButtonAppearance.Subtle" Size="AzSize.Small" Icon="@AzIcons.Refresh" OnClick="@(() => _shellLines = 1)">Restart</AzButton>
+                <AzButton Appearance="AzButtonAppearance.Subtle" Size="AzSize.Small" Icon="@AzIcons.Play" OnClick="@(() => _shellLines++)">Run sample command</AzButton>
+            </Toolbar>
+            <ChildContent>
+                <div class="demo-terminal" tabindex="0" aria-label="Terminal output">@((MarkupString)ShellText)</div>
+            </ChildContent>
+        </AzDockPanel>
+    </Dock>
+</AzPortalShell>
+
+@code {
+    private static readonly List<AzOption<bool>> MenuModes = [new(true, "Docked"), new(false, "Flyout")];
+    private static readonly List<AzOption<string>> Languages = AzOption.From("English", "Deutsch", "Français", "日本語");
+    private static readonly List<AzOption<string>> Ratings = AzOption.From("Very satisfied", "Satisfied", "Dissatisfied");
+
+    private readonly HashSet<string> _favorites = ["resources", "marketplace", "components/datagrid"];
+    private bool _menuOpen, _collapsed, _docked = true;
+    private bool _shell, _notifications, _settings, _help, _feedback;
+    private int _shellLines = 1;
+    private string _language = "English";
+    private string? _rating, _feedbackText;
+
+    protected override void OnInitialized()
+    {
+        Notifications.Changed += Refresh;
+        Nav.LocationChanged += Navigated;
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private void Navigated(object? sender, LocationChangedEventArgs e)
+    {
+        _notifications = _settings = _help = _feedback = false;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void ToggleMenu()
+    {
+        if (_docked) _collapsed = !_collapsed;
+        else _menuOpen = !_menuOpen;
+    }
+
+    private void Show(ref bool pane)
+    {
+        var open = !pane;
+        _notifications = _settings = _help = _feedback = false;
+        pane = open;
+    }
+
+    private void SetFavorite(string href, bool favorite)
+    {
+        if (favorite) _favorites.Add(href); else _favorites.Remove(href);
+    }
+
+    private string ShellText => ShellOutput.Render(_shellLines);
+
+    private void SubmitFeedback()
+    {
+        _feedback = false;
+        _feedbackText = null;
+        Toasts.Show("Thank you", "Your feedback was submitted.", AzStatusKind.Success);
+    }
+
+    private static async Task<IReadOnlyList<AzSearchResult>> SearchAsync(string text)
+    {
+        await Task.Delay(120);
+        var pages = DemoData.Pages.Where(p => p.Title.Contains(text, StringComparison.OrdinalIgnoreCase) || p.Summary.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .Take(5).Select(p => new AzSearchResult(p.Title, "Services") { Icon = p.Icon, Href = p.Href, Subtitle = p.Group });
+        var resources = DemoData.Resources.Where(r => r.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || r.Type.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .Take(6).Select(r => new AzSearchResult(r.Name, "Resources") { Icon = r.Icon, Href = $"resources?open={Uri.EscapeDataString(r.Name)}", Subtitle = r.Type });
+        var groups = DemoData.ResourceGroups.Where(g => g.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .Select(g => new AzSearchResult(g, "Resource groups") { Icon = AzIcons.Cube, Href = "resources", Subtitle = "Resource group" });
+        return pages.Concat(resources).Concat(groups).ToList();
+    }
+
+    public void Dispose()
+    {
+        Notifications.Changed -= Refresh;
+        Nav.LocationChanged -= Navigated;
+    }
+}

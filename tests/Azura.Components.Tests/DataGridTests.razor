@@ -1,0 +1,136 @@
+@inherits AzTestContext
+@code {
+    private static readonly List<Item> Items =
+    [
+        new("delta", 4, "vm"), new("alpha", 9, "app"), new("charlie", 1, "vm"), new("bravo", 7, "app"), new("echo", 3, "db")
+    ];
+
+    private static string[] Names(IRenderedComponent<IComponent> cut) => cut.FindAll("tr.az-grid__row").Select(r => r.QuerySelector("td.az-grid__td:not(.az-grid__td--check)")!.TextContent.Trim()).ToArray();
+
+    [Fact]
+    public void Renders_rows_in_source_order_without_a_sort()
+    {
+        var cut = Render(@<AzDataGrid TItem="Item" Items="Items"><AzColumn Title="Name" Field="i => i.Name" /><AzColumn Title="Size" Field="i => i.Size" /></AzDataGrid>);
+        Assert.Equal(["delta", "alpha", "charlie", "bravo", "echo"], Names(cut));
+    }
+
+    [Fact]
+    public void Header_click_cycles_ascending_descending_none()
+    {
+        var cut = Render(@<AzDataGrid TItem="Item" Items="Items"><AzColumn Title="Name" Field="i => i.Name" /><AzColumn Title="Size" Field="i => i.Size" /></AzDataGrid>);
+
+        cut.FindAll("button.az-grid__sort")[0].Click();
+        Assert.Equal(["alpha", "bravo", "charlie", "delta", "echo"], Names(cut));
+        Assert.Equal("ascending", cut.FindAll("th.az-grid__th")[0].GetAttribute("aria-sort"));
+
+        cut.FindAll("button.az-grid__sort")[0].Click();
+        Assert.Equal(["echo", "delta", "charlie", "bravo", "alpha"], Names(cut));
+
+        cut.FindAll("button.az-grid__sort")[0].Click();
+        Assert.Equal(["delta", "alpha", "charlie", "bravo", "echo"], Names(cut));
+    }
+
+    [Fact]
+    public void Sorts_numbers_numerically()
+    {
+        var cut = Render(@<AzDataGrid TItem="Item" Items="Items" DefaultSortKey="Size" DefaultSortDescending="true"><AzColumn Title="Name" Field="i => i.Name" /><AzColumn Title="Size" Field="i => i.Size" /></AzDataGrid>);
+        Assert.Equal(["alpha", "bravo", "delta", "echo", "charlie"], Names(cut));
+    }
+
+    [Fact]
+    public void Text_filter_matches_any_column()
+    {
+        var cut = Render(@<AzDataGrid TItem="Item" Items="Items"><AzColumn Title="Name" Field="i => i.Name" /><AzColumn Title="Kind" Field="i => i.Kind" /></AzDataGrid>);
+
+        cut.Find(".az-search input").Input("app");
+        Assert.Equal(["alpha", "bravo"], Names(cut));
+
+        cut.Find(".az-search input").Input("zzz");
+        Assert.Empty(Names(cut));
+        Assert.Contains("No results", cut.Markup);
+    }
+
+    [Fact]
+    public void Pinned_filter_pill_filters_rows()
+    {
+        var cut = Render(@<AzDataGrid TItem="Item" Items="Items"><AzColumn Title="Name" Field="i => i.Name" /><AzColumn Title="Kind" Field="i => i.Kind" Filterable="true" FilterPinned="true" /></AzDataGrid>);
+        Assert.Contains("all", cut.Find(".az-fpill__value").TextContent);
+
+        cut.Find(".az-fpill__main").Click();
+        var options = cut.FindAll(".az-fpill__list button");            // Select all, app, db, vm
+        Assert.Equal(4, options.Count);
+        options[0].Click();                                              // clear all
+        cut.FindAll(".az-fpill__list button")[3].Click();                // vm
+        cut.FindAll(".az-fpill__foot button")[0].Click();                // Apply
+
+        Assert.Equal(["delta", "charlie"], Names(cut));
+        Assert.Equal("vm", cut.Find(".az-fpill__value").TextContent);
+    }
+
+    [Fact]
+    public void Paging_shows_one_page_and_moves_to_the_next()
+    {
+        var cut = Render(@<AzDataGrid TItem="Item" Items="Items" PageSize="2"><AzColumn Title="Name" Field="i => i.Name" /></AzDataGrid>);
+        Assert.Equal(["delta", "alpha"], Names(cut));
+        Assert.Contains("Showing 1 to 2 of 5 records.", cut.Markup);
+
+        cut.FindAll(".az-pager button").Last().Click();
+        Assert.Equal(["charlie", "bravo"], Names(cut));
+
+        cut.FindAll(".az-pager button").Last().Click();
+        Assert.Equal(["echo"], Names(cut));
+        Assert.True(cut.FindAll(".az-pager button").Last().HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void Filtering_resets_to_the_first_page()
+    {
+        var cut = Render(@<AzDataGrid TItem="Item" Items="Items" PageSize="2"><AzColumn Title="Name" Field="i => i.Name" /></AzDataGrid>);
+        cut.FindAll(".az-pager button").Last().Click();
+        cut.Find(".az-search input").Input("a");
+        Assert.Equal(["delta", "alpha"], Names(cut));
+    }
+
+    [Fact]
+    public void Select_all_selects_the_visible_page_and_raises_the_callback()
+    {
+        IReadOnlyCollection<Item> selected = [];
+        var cut = Render(@<AzDataGrid TItem="Item" Items="Items" PageSize="3" SelectionMode="AzSelectionMode.Multiple" SelectedItems="selected" SelectedItemsChanged="s => selected = s"><AzColumn Title="Name" Field="i => i.Name" /></AzDataGrid>);
+
+        cut.Find("th.az-grid__th--check input").Change(true);
+        Assert.Equal(3, selected.Count);
+        Assert.Equal(3, cut.FindAll("tr.az-grid__row--selected").Count);
+
+        cut.FindAll("td.az-grid__td--check input")[0].Change(false);
+        Assert.Equal(2, selected.Count);
+        Assert.DoesNotContain(Items[0], selected);
+    }
+
+    [Fact]
+    public void Grouping_adds_group_rows_that_collapse()
+    {
+        var cut = Render(@<AzDataGrid TItem="Item" Items="Items" GroupBy="Kind"><AzColumn Title="Name" Field="i => i.Name" /><AzColumn Title="Kind" Field="i => i.Kind" Groupable="true" /></AzDataGrid>);
+        Assert.Equal(3, cut.FindAll("tr.az-grid__group").Count);
+        Assert.Equal(5, cut.FindAll("tr.az-grid__row").Count);
+
+        cut.Find("tr.az-grid__group button").Click();                    // collapse "app"
+        Assert.Equal(3, cut.FindAll("tr.az-grid__row").Count);
+    }
+
+    [Fact]
+    public void Csv_contains_visible_columns_and_filtered_rows()
+    {
+        var cut = Render<AzDataGrid<Item>>(p => p.Add(g => g.Items, Items).AddChildContent(@<text><AzColumn TItem="Item" Title="Name" Field="i => i.Name" /><AzColumn TItem="Item" Title="Size, units" Field="i => i.Size" /></text>));
+        cut.Find(".az-search input").Input("alpha");
+        var csv = cut.Instance.GetCsv().Replace("\r\n", "\n").Trim();
+        Assert.Equal("Name,\"Size, units\"\nalpha,9", csv);
+    }
+
+    [Fact]
+    public void Loading_shows_shimmer_rows_instead_of_data()
+    {
+        var cut = Render(@<AzDataGrid TItem="Item" Items="Items" Loading="true"><AzColumn Title="Name" Field="i => i.Name" /></AzDataGrid>);
+        Assert.NotEmpty(cut.FindAll(".az-shimmer"));
+        Assert.DoesNotContain("delta", cut.Markup);
+    }
+}

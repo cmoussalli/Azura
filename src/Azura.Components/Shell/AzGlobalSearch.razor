@@ -1,0 +1,102 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@inject AzuraJs Js
+@inject NavigationManager Nav
+<div class="@Cls("az-gsearch")" style="@Style" role="search" @ref="_anchor">
+    <span class="az-gsearch__icon"><AzIcon Name="@AzIcons.Search" Size="14" /></span>
+    <input type="text" role="combobox" aria-expanded="@(_open ? "true" : "false")" aria-controls="@_popupId" aria-autocomplete="list" aria-label="@Placeholder" placeholder="@Placeholder" autocomplete="off"
+           value="@_text" @oninput="OnInput" @onkeydown="OnKey" @attributes="AdditionalAttributes" />
+    @if (_text.Length > 0)
+    {
+        <button type="button" class="az-gsearch__clear" aria-label="Clear search" @onclick="Clear"><AzIcon Name="@AzIcons.Close" Size="12" /></button>
+    }
+</div>
+<AzPopup Open="_open" OpenChanged="v => _open = v" Anchor="_anchor" MatchWidth="true" Id="@_popupId" Offset="0">
+    <div class="az-gsearch__results" data-az-nav="vertical">
+        @if (_loading)
+        {
+            <div class="az-gsearch__state"><AzSpinner Size="14" Label="Searching..." /></div>
+        }
+        else if (_results.Count == 0)
+        {
+            <div class="az-gsearch__state">No results were found for "@_text".</div>
+        }
+        else
+        {
+            @foreach (var group in _results.GroupBy(r => r.Group))
+            {
+                @if (!string.IsNullOrEmpty(group.Key))
+                {
+                    <div class="az-gsearch__group">@group.Key</div>
+                }
+                @foreach (var result in group)
+                {
+                    <button type="button" class="az-option" tabindex="-1" data-az-nav-item @onclick="() => Select(result)">
+                        @if (result.Icon is not null)
+                        {
+                            <AzIcon Name="@result.Icon" Color="var(--az-accent)" />
+                        }
+                        <span class="az-option__text">@result.Title</span>
+                        @if (result.Subtitle is not null)
+                        {
+                            <span class="az-option__desc">@result.Subtitle</span>
+                        }
+                    </button>
+                }
+            }
+        }
+    </div>
+</AzPopup>
+
+@code {
+    private readonly string _popupId = NewId("az-gs");
+    private ElementReference _anchor;
+    private string _text = "";
+    private bool _open, _loading;
+    private int _version;
+    private IReadOnlyList<AzSearchResult> _results = [];
+
+    /// <summary>Placeholder text.</summary>
+    [Parameter] public string Placeholder { get; set; } = "Search resources, services, and docs";
+    /// <summary>Returns the results for a query.</summary>
+    [Parameter, EditorRequired] public Func<string, Task<IReadOnlyList<AzSearchResult>>> Search { get; set; } = _ => Task.FromResult<IReadOnlyList<AzSearchResult>>([]);
+    /// <summary>Delay in milliseconds before searching while the user types.</summary>
+    [Parameter] public int DebounceMs { get; set; } = 150;
+    /// <summary>Raised when a result is chosen. Results with an <c>Href</c> also navigate.</summary>
+    [Parameter] public EventCallback<AzSearchResult> OnResultSelected { get; set; }
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        _text = (string?)e.Value ?? "";
+        var version = ++_version;
+        if (_text.Trim().Length == 0) { _open = false; return; }
+        _open = true;
+        _loading = true;
+        await Task.Delay(DebounceMs);
+        if (version != _version) return;
+        var results = await Search(_text.Trim());
+        if (version != _version) return;
+        _results = results;
+        _loading = false;
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "ArrowDown" && _open) await Js.InvokeVoidAsync("focusFirstIn", _popupId);
+        else if (e.Key == "Enter" && _open && !_loading && _results.Count > 0) await Select(_results[0]);
+    }
+
+    private void Clear()
+    {
+        _version++;
+        _text = "";
+        _open = false;
+    }
+
+    private async Task Select(AzSearchResult result)
+    {
+        Clear();
+        await OnResultSelected.InvokeAsync(result);
+        if (result.Href is not null) Nav.NavigateTo(result.Href);
+    }
+}

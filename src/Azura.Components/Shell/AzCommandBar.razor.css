@@ -1,0 +1,12 @@
+.az-cmdbar { position: relative; display: flex; align-items: center; gap: 0; height: 36px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.az-cmdbar__item { display: inline-flex; align-items: center; flex: none; height: 100%; }
+.az-cmdbar__btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 0; border-radius: var(--az-radius); background: transparent; color: var(--az-fg); font-size: var(--az-font-size); text-decoration: none; white-space: nowrap; cursor: pointer; outline-offset: -2px; }
+.az-cmdbar__btn:hover { background: var(--az-bg-hover); }
+.az-cmdbar__btn:active, .az-cmdbar__btn[aria-expanded="true"] { background: var(--az-bg-pressed); }
+.az-cmdbar__btn ::deep .az-icon { color: var(--az-accent); }
+.az-cmdbar__btn:disabled { color: var(--az-fg-disabled); pointer-events: none; }
+.az-cmdbar__btn:disabled ::deep .az-icon { color: var(--az-fg-disabled); }
+.az-cmdbar__btn--chev { padding: 0 4px; margin-left: -4px; }
+.az-cmdbar__btn--chev ::deep .az-icon { color: var(--az-fg-2); }
+.az-cmdbar__sep { flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--az-border-2); }
+.az-cmdbar__far { display: flex; align-items: center; flex: none; height: 100%; margin-left: auto; padding-left: 8px; }

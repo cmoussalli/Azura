@@ -1,0 +1,43 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<section class="@Cls("az-ess")" style="@Style" aria-label="@Title" @attributes="AdditionalAttributes">
+    <div class="az-ess__head">
+        <button type="button" class="az-ess__toggle" aria-expanded="@(Expanded ? "true" : "false")" @onclick="Toggle">
+            <AzIcon Name="@(Expanded ? AzIcons.ChevronDown : AzIcons.ChevronRight)" Size="12" />
+            <span>@Title</span>
+        </button>
+        <span class="az-ess__spacer"></span>
+        @HeaderActions
+        @if (OnJsonView.HasDelegate)
+        {
+            <AzLink OnClick="OnJsonView">JSON View</AzLink>
+        }
+    </div>
+    @if (Expanded)
+    {
+        <div class="az-ess__grid" style="column-count:@Columns">@ChildContent</div>
+    }
+</section>
+
+@code {
+    /// <summary>Section title.</summary>
+    [Parameter] public string Title { get; set; } = "Essentials";
+    /// <summary>Whether the properties are shown.</summary>
+    [Parameter] public bool Expanded { get; set; } = true;
+    /// <summary>Raised when the section is expanded or collapsed.</summary>
+    [Parameter] public EventCallback<bool> ExpandedChanged { get; set; }
+    /// <summary>Number of columns.</summary>
+    [Parameter] public int Columns { get; set; } = 2;
+    /// <summary>When set, a "JSON View" link is shown.</summary>
+    [Parameter] public EventCallback OnJsonView { get; set; }
+    /// <summary>Extra links at the right of the header.</summary>
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    /// <summary>The properties (<c>AzEssentialsItem</c>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private async Task Toggle()
+    {
+        Expanded = !Expanded;
+        await ExpandedChanged.InvokeAsync(Expanded);
+    }
+}

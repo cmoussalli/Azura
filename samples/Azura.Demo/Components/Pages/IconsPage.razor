@@ -1,0 +1,39 @@
+@page "/components/icons"
+@inject AzuraJs Js
+@inject IToastService Toasts
+<DemoPage Title="Icons" Subtitle="AzIcon, AzIcons" Icon="@AzIcons.Star" Parent="All services">
+    <DemoSection Title="Starter icon set" Description="@($"{AzIcons.Names.Count()} original stroke icons on a 24 x 24 grid that inherit the text colour. Select an icon to copy its name. Register your own path data with AzIcons.Register, or put any SVG content inside AzIcon.")" Code="@Snip.Icons">
+        <div class="az-row" style="margin-bottom:16px">
+            <AzSearchBox @bind-Value="_filter" Placeholder="Filter icons" Style="max-width:260px" />
+            <AzRadioGroup TValue="int" @bind-Value="_size" Items="Sizes" Buttons="true" AriaLabel="Icon size" />
+        </div>
+        <div class="demo-icons">
+            @foreach (var name in AzIcons.Names.Where(n => string.IsNullOrWhiteSpace(_filter) || n.Contains(_filter, StringComparison.OrdinalIgnoreCase)).Order())
+            {
+                <button type="button" title="Copy name" @onclick="() => Copy(name)"><AzIcon Name="@name" Size="_size" /><span>@name</span></button>
+            }
+        </div>
+    </DemoSection>
+
+    <DemoSection Title="Colour, size and custom content">
+        <div class="az-row" style="gap:20px">
+            <AzIcon Name="@AzIcons.Success" Size="24" Color="var(--az-success)" Title="Success" />
+            <AzIcon Name="@AzIcons.Warning" Size="24" Color="var(--az-warning)" Title="Warning" />
+            <AzIcon Name="@AzIcons.Error" Size="24" Color="var(--az-error)" Title="Error" />
+            <AzIcon Name="@AzIcons.Cube" Size="32" Color="var(--az-chart-5)" />
+            <AzIcon Name="@AzIcons.StarFilled" Size="24" Color="#f2c811" />
+            <AzIcon Size="32" Title="Custom icon"><circle cx="12" cy="12" r="8" /><path d="M8 12h8M12 8v8" /></AzIcon>
+        </div>
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private static readonly List<AzOption<int>> Sizes = [new(16, "16"), new(20, "20"), new(24, "24"), new(32, "32")];
+    private string? _filter;
+    private int _size = 20;
+
+    private async Task Copy(string name)
+    {
+        if (await Js.InvokeAsync<bool>("copyText", name)) Toasts.Show("Copied", $"AzIcons name \"{name}\"", AzStatusKind.Success, 2000);
+    }
+}

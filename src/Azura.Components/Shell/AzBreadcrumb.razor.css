@@ -1,0 +1,3 @@
+.az-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; font-size: var(--az-font-size-sm); }
+.az-crumbs li { display: inline-flex; align-items: center; gap: 4px; color: var(--az-fg-2); }
+.az-crumbs ::deep .az-crumbs__sep { color: var(--az-fg-3); margin: 0 2px; }

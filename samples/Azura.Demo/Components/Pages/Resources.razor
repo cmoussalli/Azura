@@ -1,0 +1,135 @@
+@page "/resources"
+@inject IBladeService Blades
+@inject IDialogService Dialogs
+@inject INotificationService Notifications
+@inject NavigationManager Nav
+<PageTitle>All resources - Azura</PageTitle>
+<div class="demo-blade-host">
+    <AzBladeStack>
+        <AzBlade Title="All resources" Subtitle="Acme Labs" Icon="@AzIcons.Grid" Size="AzSize.Full" ShowClose="false" ShowMaximize="false">
+            <CommandBar>
+                <AzCommandBar AriaLabel="Resource list commands">
+                    <AzCommandBarItem Text="Create" Icon="@AzIcons.Add" Href="create" />
+                    <AzCommandBarItem Text="Refresh" Icon="@AzIcons.Refresh" OnClick="Reload" />
+                    <AzCommandBarItem Text="Export to CSV" Icon="@AzIcons.Download" OnClick="@(() => _grid!.ExportCsvAsync())" />
+                    <AzCommandBarSeparator />
+                    <AzCommandBarItem Text="Assign tags" Icon="@AzIcons.Tag" Disabled="@(_selected.Count == 0)" OnClick="@(() => _tagPane = true)" />
+                    <AzCommandBarItem Text="Delete" Icon="@AzIcons.Delete" Disabled="@(_selected.Count == 0)" OnClick="DeleteSelected" />
+                    <AzCommandBarItem Text="Group by" Icon="@AzIcons.Group">
+                        <AzMenuItem Text="No grouping" Checked="@(_groupBy is null ? true : null)" OnClick="@(() => _groupBy = null)" />
+                        <AzMenuItem Text="Type" Checked="@(_groupBy == "Type" ? true : null)" OnClick="@(() => _groupBy = "Type")" />
+                        <AzMenuItem Text="Resource group" Checked="@(_groupBy == "Resource group" ? true : null)" OnClick="@(() => _groupBy = "Resource group")" />
+                        <AzMenuItem Text="Location" Checked="@(_groupBy == "Location" ? true : null)" OnClick="@(() => _groupBy = "Location")" />
+                    </AzCommandBarItem>
+                </AzCommandBar>
+            </CommandBar>
+            <ChildContent>
+                <AzDataGrid @ref="_grid" TItem="Resource" Items="DemoData.Resources" Loading="_loading" SelectionMode="AzSelectionMode.Multiple" @bind-SelectedItems="_selected" PageSize="20"
+                            @bind-GroupBy="_groupBy" ShowExport="false" ExportFileName="resources.csv" DefaultSortKey="Name" AriaLabel="Resources">
+                    <ChildContent>
+                        <AzColumn Title="Name" Field="r => r.Name" Width="260" Hideable="false">
+                            <span class="demo-name-cell"><ResourceIcon Resource="context" /><AzLink OnClick="() => Open(context)">@context.Name</AzLink></span>
+                        </AzColumn>
+                        <AzColumn Title="Type" Field="r => r.Type" FilterPinned="true" Filterable="true" Groupable="true" Width="150" />
+                        <AzColumn Title="Resource group" Field="r => r.ResourceGroup" FilterPinned="true" Filterable="true" Groupable="true" Width="150" />
+                        <AzColumn Title="Location" Field="r => r.Location" FilterPinned="true" Filterable="true" Groupable="true" Width="130" />
+                        <AzColumn Title="Subscription" Field="r => r.Subscription" FilterPinned="true" Filterable="true" Groupable="true" Width="120" />
+                        <AzColumn Title="Status" Field="r => r.Status" Filterable="true" Width="110">
+                            <AzStatus Kind="context.StatusKind" Text="@context.Status" />
+                        </AzColumn>
+                        <AzColumn Title="Tags" Field="@(r => string.Join("; ", r.Tags.Select(t => $"{t.Name}:{t.Value}")))" Sortable="false">
+                            <AzTagList Tags="context.Tags" MaxVisible="2" EmptyText="" />
+                        </AzColumn>
+                        <AzColumn Title="Created" Field="r => r.Created" Format="d" Visible="false" Width="110" />
+                    </ChildContent>
+                    <RowMenu Context="r">
+                        <AzMenuItem Text="Open" Icon="@AzIcons.Open" OnClick="() => Open(r)" />
+                        <AzMenuItem Text="Pin to dashboard" Icon="@AzIcons.Pin" OnClick="@(() => Notifications.Add("Pinned to dashboard", r.Name, AzNotificationStatus.Succeeded))" />
+                        <AzMenuItem Text="Edit tags" Icon="@AzIcons.Tag" />
+                        <AzMenuDivider />
+                        <AzMenuItem Text="Delete" Icon="@AzIcons.Delete" Danger="true" OnClick="() => Delete(r)" />
+                    </RowMenu>
+                    <EmptyContent>
+                        <AzEmptyState Title="No resources match your filters" Description="Try changing or clearing your filters, or create a new resource.">
+                            <Actions><AzButton Appearance="AzButtonAppearance.Primary" Href="create">Create resource</AzButton></Actions>
+                        </AzEmptyState>
+                    </EmptyContent>
+                </AzDataGrid>
+            </ChildContent>
+        </AzBlade>
+    </AzBladeStack>
+</div>
+
+<AzContextPane @bind-Open="_tagPane" Title="Assign tags" Subtitle="@($"{_selected.Count} resources selected")" Size="AzSize.Medium">
+    <ChildContent>
+        <p>These tags are added to the selected resources. Existing tags with the same name are replaced.</p>
+        <AzTagEditor @bind-Tags="_newTags" NameSuggestions="@(new[] { "env", "owner", "cost-center", "project" })" />
+    </ChildContent>
+    <Footer>
+        <AzButton Appearance="AzButtonAppearance.Primary" Disabled="@(_newTags.Count == 0)" OnClick="AssignTags">Save</AzButton>
+        <AzButton OnClick="() => _tagPane = false">Cancel</AzButton>
+    </Footer>
+</AzContextPane>
+
+@code {
+    private AzDataGrid<Resource>? _grid;
+    private IReadOnlyCollection<Resource> _selected = [];
+    private IList<AzTag> _newTags = [];
+    private string? _groupBy;
+    private bool _loading, _tagPane;
+
+    [SupplyParameterFromQuery(Name = "open")] public string? OpenName { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (OpenName is not null && DemoData.Resources.FirstOrDefault(r => r.Name == OpenName) is { } resource
+            && Blades.Blades.All(b => b.Title != resource.Name))
+        {
+            Open(resource);
+        }
+    }
+
+    private void Open(Resource resource)
+        => Blades.Open<ResourceBlade>(resource.Name, new Dictionary<string, object?> { ["Resource"] = resource }, new AzBladeOptions { OwnChrome = true });
+
+    private async Task Reload()
+    {
+        _loading = true;
+        await Task.Delay(900);
+        _loading = false;
+    }
+
+    private async Task Delete(Resource resource)
+    {
+        if (!await Dialogs.ConfirmDeleteAsync(resource.Name)) return;
+        DemoData.Resources.Remove(resource);
+        Notifications.Add("Resource deleted", $"{resource.Name} was deleted.", AzNotificationStatus.Succeeded);
+    }
+
+    private async Task DeleteSelected()
+    {
+        if (!await Dialogs.ConfirmAsync("Delete resources", $"Do you want to delete the {_selected.Count} selected resources? This cannot be undone.", "Delete", "Cancel", danger: true)) return;
+        var notification = Notifications.Add("Deleting resources", $"Deleting {_selected.Count} resources...", AzNotificationStatus.InProgress);
+        var items = _selected.ToList();
+        for (var i = 0; i < items.Count; i++)
+        {
+            await Task.Delay(Math.Max(60, 900 / items.Count));
+            DemoData.Resources.Remove(items[i]);
+            Notifications.Update(notification, progress: (i + 1.0) / items.Count);
+            StateHasChanged();
+        }
+        await _grid!.ClearSelectionAsync();
+        Notifications.Update(notification, AzNotificationStatus.Succeeded, "Resources deleted", $"{items.Count} resources were deleted.");
+    }
+
+    private void AssignTags()
+    {
+        foreach (var resource in _selected)
+        {
+            resource.Tags = resource.Tags.Where(t => _newTags.All(n => !string.Equals(n.Name, t.Name, StringComparison.OrdinalIgnoreCase))).Concat(_newTags.Select(t => new AzTag(t.Name, t.Value))).ToList();
+        }
+        Notifications.Add("Tags assigned", $"{_newTags.Count} tags were assigned to {_selected.Count} resources.", AzNotificationStatus.Succeeded);
+        _newTags = [];
+        _tagPane = false;
+    }
+}

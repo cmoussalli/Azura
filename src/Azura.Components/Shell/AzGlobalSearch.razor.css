@@ -1,0 +1,9 @@
+.az-gsearch { display: flex; align-items: center; width: 100%; max-width: 560px; height: 30px; border-radius: var(--az-radius); background: var(--az-topbar-search-bg); color: var(--az-topbar-search-fg); border: 1px solid var(--az-topbar-border); }
+.az-gsearch:focus-within { outline: 2px solid var(--az-topbar-fg); outline-offset: 1px; }
+.az-gsearch__icon { display: inline-flex; padding: 0 8px 0 10px; color: var(--az-fg-2); }
+.az-gsearch input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: inherit; font-size: var(--az-font-size); }
+.az-gsearch input::placeholder { color: var(--az-fg-2); }
+.az-gsearch__clear { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 100%; padding: 0; border: 0; background: transparent; color: var(--az-fg-2); cursor: pointer; }
+.az-gsearch__results { padding: 4px 0; }
+.az-gsearch__state { padding: 10px 12px; color: var(--az-fg-2); }
+.az-gsearch__group { padding: 8px 12px 2px; font-size: var(--az-font-size-sm); font-weight: 600; color: var(--az-fg-2); }

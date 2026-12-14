@@ -1,0 +1,11 @@
+.az-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 6px; border-radius: 9px; font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; background: var(--az-info); color: var(--az-bg); border: 1px solid transparent; }
+.az-badge--neutral { background: var(--az-bg-pressed); color: var(--az-fg); }
+.az-badge--success { background: var(--az-success); }
+.az-badge--warning { background: var(--az-warning); }
+.az-badge--error { background: var(--az-error); }
+.az-badge--inprogress { background: var(--az-accent); }
+.az-badge--outline { background: transparent; color: var(--az-fg); border-color: currentColor; }
+.az-badge--outline.az-badge--info, .az-badge--outline.az-badge--inprogress { color: var(--az-info); }
+.az-badge--outline.az-badge--success { color: var(--az-success); }
+.az-badge--outline.az-badge--warning { color: var(--az-warning); }
+.az-badge--outline.az-badge--error { color: var(--az-error); }

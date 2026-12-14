@@ -1,0 +1,56 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<span class="@Cls("az-account")" style="@Style" @ref="_anchor">
+    <button type="button" class="az-account__btn" aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")" aria-label="@($"Account: {Name}")" @onclick="() => _open = !_open" @attributes="AdditionalAttributes">
+        <span class="az-account__text">
+            <span class="az-account__name">@(Email ?? Name)</span>
+            @if (Directory is not null)
+            {
+                <span class="az-account__dir">@Directory</span>
+            }
+        </span>
+        <AzPersona Name="@Name" ImageUrl="@ImageUrl" AvatarOnly="true" Size="28" />
+    </button>
+</span>
+<AzPopup @bind-Open="_open" Anchor="_anchor" Placement="AzPlacement.BottomEnd" AutoFocus="true" Offset="0">
+    <div class="az-account__panel">
+        <div class="az-account__head">
+            <AzPersona Name="@Name" Secondary="@Email" ImageUrl="@ImageUrl" Size="48" />
+            @if (Directory is not null)
+            {
+                <div class="az-account__headdir">@Directory</div>
+            }
+        </div>
+        <CascadingValue Value="_context" IsFixed="true">
+            <AzMenu AriaLabel="Account">
+                @ChildContent
+                @if (OnSignOut.HasDelegate)
+                {
+                    <AzMenuDivider />
+                    <AzMenuItem Text="Sign out" Icon="@AzIcons.SignOut" OnClick="OnSignOut" />
+                }
+            </AzMenu>
+        </CascadingValue>
+    </div>
+</AzPopup>
+
+@code {
+    private ElementReference _anchor;
+    private bool _open;
+    private AzMenuContext _context = default!;
+
+    /// <summary>Display name.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    /// <summary>Email address or user name.</summary>
+    [Parameter] public string? Email { get; set; }
+    /// <summary>Directory / tenant name shown under the email.</summary>
+    [Parameter] public string? Directory { get; set; }
+    /// <summary>Photo address.</summary>
+    [Parameter] public string? ImageUrl { get; set; }
+    /// <summary>Raised when "Sign out" is chosen; the item is hidden when not set.</summary>
+    [Parameter] public EventCallback OnSignOut { get; set; }
+    /// <summary>Additional menu items (switch directory, view account...).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnInitialized() => _context = new AzMenuContext(() => { _open = false; return InvokeAsync(StateHasChanged); });
+}

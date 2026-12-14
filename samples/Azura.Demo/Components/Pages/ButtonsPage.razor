@@ -1,0 +1,110 @@
+@page "/components/buttons"
+<DemoPage Title="Buttons and menus" Subtitle="AzButton, AzSplitButton, AzLink, AzMenuButton, AzContextMenu" Icon="@AzIcons.CircleSmall" Parent="All services">
+    <DemoSection Title="Button" Description="Primary, default, subtle (command), link and danger appearances; icon-only, small and large sizes; loading and disabled states." Code="@Snip.Button"
+                 Params="Appearance|AzButtonAppearance|Default, Primary, Subtle, Danger or Link.
+                         Icon|string|Icon name shown before the text.
+                         IconOnly|bool|Square icon button; set AriaLabel.
+                         Loading|bool|Shows a spinner and disables the button.
+                         Href|string|Renders the button as a link.
+                         OnClick|EventCallback&lt;MouseEventArgs&gt;|Raised on click.">
+        <div class="az-row">
+            <AzButton Appearance="AzButtonAppearance.Primary" OnClick="() => _clicks++">Primary</AzButton>
+            <AzButton OnClick="() => _clicks++">Default</AzButton>
+            <AzButton Appearance="AzButtonAppearance.Subtle" Icon="@AzIcons.Add" OnClick="() => _clicks++">Subtle</AzButton>
+            <AzButton Appearance="AzButtonAppearance.Link" OnClick="() => _clicks++">Link</AzButton>
+            <AzButton Appearance="AzButtonAppearance.Danger" Icon="@AzIcons.Delete" OnClick="() => _clicks++">Delete</AzButton>
+            <AzButton IconOnly="true" Icon="@AzIcons.Settings" AriaLabel="Settings" Title="Settings" />
+            <AzButton Appearance="AzButtonAppearance.Subtle" IconOnly="true" Icon="@AzIcons.More" AriaLabel="More" />
+        </div>
+        <div class="az-row" style="margin-top:12px">
+            <AzButton Appearance="AzButtonAppearance.Primary" Disabled="true">Disabled</AzButton>
+            <AzButton Disabled="true" Icon="@AzIcons.Refresh">Disabled</AzButton>
+            <AzButton Appearance="AzButtonAppearance.Primary" Loading="_loading" OnClick="Load">@(_loading ? "Saving" : "Click to load")</AzButton>
+            <AzButton Size="AzSize.Small">Small</AzButton>
+            <AzButton Size="AzSize.Large" Appearance="AzButtonAppearance.Primary">Large</AzButton>
+            <AzButton Href="resources" Icon="@AzIcons.Grid">Link styled as button</AzButton>
+        </div>
+        <div class="demo-out">Clicked @_clicks times.</div>
+    </DemoSection>
+
+    <DemoSection Title="Split button" Description="A main action plus a menu of related actions." Code="@Snip.Split">
+        <div class="az-row">
+            <AzSplitButton Text="Deploy" Appearance="AzButtonAppearance.Primary" OnClick="@(() => _last = "Deploy")">
+                <AzMenuItem Text="Deploy to staging" OnClick="@(() => _last = "Deploy to staging")" />
+                <AzMenuItem Text="Schedule deployment" Icon="@AzIcons.Clock" OnClick="@(() => _last = "Schedule deployment")" />
+            </AzSplitButton>
+            <AzSplitButton Text="Download" Icon="@AzIcons.Download" OnClick="@(() => _last = "Download")">
+                <AzMenuItem Text="As CSV" OnClick="@(() => _last = "As CSV")" />
+                <AzMenuItem Text="As JSON" OnClick="@(() => _last = "As JSON")" />
+            </AzSplitButton>
+        </div>
+        <div class="demo-out">Last action: @(_last ?? "none")</div>
+    </DemoSection>
+
+    <DemoSection Title="Link" Description="Navigation links, external links and link-styled buttons." Code="@Snip.Link">
+        <div class="az-row" style="gap:24px">
+            <AzLink Href="resources">All resources</AzLink>
+            <AzLink Href="https://example.com" Target="_blank" External="true">Learn more</AzLink>
+            <AzLink OnClick="@(() => _last = "Link button")">Link that raises OnClick</AzLink>
+            <AzLink Href="resources" Disabled="true">Disabled link</AzLink>
+        </div>
+    </DemoSection>
+
+    <DemoSection Title="Menu and context menu" Description="Menus support icons, shortcuts, check items, dividers, headers and nested sub-menus. Use the arrow keys, Home/End, Enter and Escape; focus returns to the opener." Code="@Snip.Menu"
+                 Params="Text|string|Item text.
+                         Checked|bool?|Shows a check mark and makes the item a checkbox item.
+                         SubItems|RenderFragment|Nested items; turns the item into a sub-menu.
+                         KeepOpen|bool|Keeps the menu open after the item is invoked.
+                         Danger|bool|Destructive style.">
+        <div class="az-row">
+            <AzMenuButton Text="Actions" Icon="@AzIcons.Settings">
+                <AzMenuHeader Text="Resource" />
+                <AzMenuItem Text="Rename" Icon="@AzIcons.Edit" Shortcut="F2" OnClick="@(() => _last = "Rename")" />
+                <AzMenuItem Text="Move" Icon="@AzIcons.ArrowRight">
+                    <SubItems>
+                        <AzMenuItem Text="To another resource group" OnClick="@(() => _last = "Move to resource group")" />
+                        <AzMenuItem Text="To another subscription" OnClick="@(() => _last = "Move to subscription")" />
+                        <AzMenuItem Text="To another region">
+                            <SubItems>
+                                <AzMenuItem Text="East US" OnClick="@(() => _last = "Move to East US")" />
+                                <AzMenuItem Text="West Europe" OnClick="@(() => _last = "Move to West Europe")" />
+                            </SubItems>
+                        </AzMenuItem>
+                    </SubItems>
+                </AzMenuItem>
+                <AzMenuItem Text="Open in new tab" Icon="@AzIcons.Open" Href="resources" Target="_blank" />
+                <AzMenuDivider />
+                <AzMenuItem Text="Show hidden types" Checked="_hidden" KeepOpen="true" OnClick="() => _hidden = !_hidden" />
+                <AzMenuItem Text="Unavailable" Disabled="true" />
+                <AzMenuItem Text="Delete" Icon="@AzIcons.Delete" Danger="true" OnClick="@(() => _last = "Delete")" />
+            </AzMenuButton>
+            <AzMenuButton IconOnly="true" Icon="@AzIcons.More" ShowChevron="false" Appearance="AzButtonAppearance.Subtle" AriaLabel="More actions">
+                <AzMenuItem Text="Pin to dashboard" Icon="@AzIcons.Pin" OnClick="@(() => _last = "Pin")" />
+                <AzMenuItem Text="Copy link" Icon="@AzIcons.Link" OnClick="@(() => _last = "Copy link")" />
+            </AzMenuButton>
+        </div>
+        <AzContextMenu Style="margin-top:12px">
+            <ChildContent><div class="demo-box">Right-click (or long-press) inside this area</div></ChildContent>
+            <MenuContent>
+                <AzMenuItem Text="Refresh" Icon="@AzIcons.Refresh" OnClick="@(() => _last = "Context: Refresh")" />
+                <AzMenuItem Text="Copy" Icon="@AzIcons.Copy" Shortcut="Ctrl+C" OnClick="@(() => _last = "Context: Copy")" />
+                <AzMenuDivider />
+                <AzMenuItem Text="Properties" OnClick="@(() => _last = "Context: Properties")" />
+            </MenuContent>
+        </AzContextMenu>
+        <div class="demo-out">Last action: @(_last ?? "none") · Show hidden types: @_hidden</div>
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private int _clicks;
+    private bool _loading, _hidden;
+    private string? _last;
+
+    private async Task Load()
+    {
+        _loading = true;
+        await Task.Delay(1500);
+        _loading = false;
+    }
+}

@@ -1,0 +1,37 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<nav class="@Cls("az-crumbs")" style="@Style" aria-label="Breadcrumb" @attributes="AdditionalAttributes">
+    <ol>
+        @{ var list = Items.ToList(); }
+        @for (var i = 0; i < list.Count; i++)
+        {
+            var item = list[i];
+            var last = i == list.Count - 1;
+            <li>
+                @if (last && !LinkLast)
+                {
+                    <span aria-current="page">@item.Text</span>
+                }
+                else
+                {
+                    <AzLink Href="@item.Href" OnClick="() => OnItemClick.InvokeAsync(item)">@item.Text</AzLink>
+                }
+                @if (!last || TrailingSeparator)
+                {
+                    <AzIcon Name="@AzIcons.ChevronRight" Size="10" Class="az-crumbs__sep" />
+                }
+            </li>
+        }
+    </ol>
+</nav>
+
+@code {
+    /// <summary>The trail, from the root to the current page.</summary>
+    [Parameter, EditorRequired] public IEnumerable<AzBreadcrumbItem> Items { get; set; } = [];
+    /// <summary>Renders the last item as a link too.</summary>
+    [Parameter] public bool LinkLast { get; set; }
+    /// <summary>Shows a separator after the last item (as the portal does above a blade title).</summary>
+    [Parameter] public bool TrailingSeparator { get; set; }
+    /// <summary>Raised when an item is clicked.</summary>
+    [Parameter] public EventCallback<AzBreadcrumbItem> OnItemClick { get; set; }
+}

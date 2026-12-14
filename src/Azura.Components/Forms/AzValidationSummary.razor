@@ -1,0 +1,47 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IDisposable
+@if (_messages.Count > 0)
+{
+    <AzMessageBar Severity="AzSeverity.Error" Class="@Class" Style="@Style" @attributes="AdditionalAttributes">
+        <div>@Title</div>
+        <ul style="margin:4px 0 0;padding-left:18px">
+            @foreach (var message in _messages)
+            {
+                <li>@message</li>
+            }
+        </ul>
+    </AzMessageBar>
+}
+
+@code {
+    private List<string> _messages = [];
+    private EditContext? _subscribed;
+
+    [CascadingParameter] private EditContext? EditContext { get; set; }
+
+    /// <summary>Heading shown above the messages.</summary>
+    [Parameter] public string Title { get; set; } = "Fix the following errors to continue:";
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_subscribed, EditContext))
+        {
+            if (_subscribed is not null) _subscribed.OnValidationStateChanged -= Changed;
+            _subscribed = EditContext;
+            if (_subscribed is not null) _subscribed.OnValidationStateChanged += Changed;
+        }
+        _messages = EditContext?.GetValidationMessages().Distinct().ToList() ?? [];
+    }
+
+    private void Changed(object? sender, ValidationStateChangedEventArgs e)
+    {
+        _messages = EditContext?.GetValidationMessages().Distinct().ToList() ?? [];
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        if (_subscribed is not null) _subscribed.OnValidationStateChanged -= Changed;
+    }
+}

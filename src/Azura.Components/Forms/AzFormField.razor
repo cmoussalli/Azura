@@ -1,0 +1,80 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IDisposable
+<div class="@Cls("az-field", Inline ? "az-field--inline" : null)" style="@Style" @attributes="AdditionalAttributes">
+    @if (Label is not null || LabelContent is not null)
+    {
+        <div class="az-field__label" style="@(Inline ? $"width:{LabelWidth}" : null)">
+            <label for="@_ctx.InputId">@Label@LabelContent@if (Required)
+                {<span class="az-field__req" aria-hidden="true"> *</span>}</label>
+            @if (Info is not null || InfoContent is not null)
+            {
+                <AzInfoBalloon Text="@Info" LinkText="@InfoLinkText" LinkHref="@InfoLinkHref" AriaLabel="@($"More information about {Label}")">@InfoContent</AzInfoBalloon>
+            }
+        </div>
+    }
+    <div class="az-field__control">
+        <CascadingValue Value="_ctx" IsFixed="true">@ChildContent</CascadingValue>
+        @if (Message is { } message)
+        {
+            <div class="az-field__error" role="alert"><AzIcon Name="@AzIcons.Error" Size="12" /><span>@message</span></div>
+        }
+        else if (Description is not null)
+        {
+            <div class="az-field__desc">@Description</div>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly AzFormFieldContext _ctx = new() { InputId = NewId("az-f") };
+    private EditContext? _subscribed;
+
+    [CascadingParameter] private EditContext? EditContext { get; set; }
+
+    /// <summary>Label text.</summary>
+    [Parameter] public string? Label { get; set; }
+    /// <summary>Rich label content.</summary>
+    [Parameter] public RenderFragment? LabelContent { get; set; }
+    /// <summary>Shows the required asterisk.</summary>
+    [Parameter] public bool Required { get; set; }
+    /// <summary>Help text shown in an info balloon next to the label.</summary>
+    [Parameter] public string? Info { get; set; }
+    /// <summary>Rich info balloon content.</summary>
+    [Parameter] public RenderFragment? InfoContent { get; set; }
+    /// <summary>Text of a "Learn more" link in the info balloon.</summary>
+    [Parameter] public string? InfoLinkText { get; set; }
+    /// <summary>Address of the info balloon link.</summary>
+    [Parameter] public string? InfoLinkHref { get; set; }
+    /// <summary>Hint text under the input.</summary>
+    [Parameter] public string? Description { get; set; }
+    /// <summary>Explicit validation message. When null, messages come from the EditContext for the input's bound field.</summary>
+    [Parameter] public string? ValidationMessage { get; set; }
+    /// <summary>Places the label to the left of the input instead of above it.</summary>
+    [Parameter] public bool Inline { get; set; }
+    /// <summary>Label column width for the inline layout.</summary>
+    [Parameter] public string LabelWidth { get; set; } = "200px";
+    /// <summary>The input.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string? Message => ValidationMessage
+        ?? (EditContext is not null && _ctx.Field is not null ? EditContext.GetValidationMessages(_ctx.Field.Value).FirstOrDefault() : null);
+
+    protected override void OnParametersSet()
+    {
+        _ctx.Invalid = ValidationMessage is not null;
+        if (!ReferenceEquals(_subscribed, EditContext))
+        {
+            if (_subscribed is not null) _subscribed.OnValidationStateChanged -= Changed;
+            _subscribed = EditContext;
+            if (_subscribed is not null) _subscribed.OnValidationStateChanged += Changed;
+        }
+    }
+
+    private void Changed(object? sender, ValidationStateChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (_subscribed is not null) _subscribed.OnValidationStateChanged -= Changed;
+    }
+}

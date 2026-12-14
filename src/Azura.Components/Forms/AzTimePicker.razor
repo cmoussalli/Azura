@@ -1,0 +1,52 @@
+@namespace Azura.Components
+@inherits AzInputBase<TimeOnly?>
+<div class="@Cls("az-input-box", IsInvalid ? "az-input-box--invalid" : null, Disabled ? "az-input-box--disabled" : null, ReadOnly ? "az-input-box--readonly" : null)" style="@Style" @ref="_anchor">
+    <input id="@InputId" type="text" value="@_text" placeholder="@(Placeholder ?? "h:mm AM")" disabled="@Disabled" readonly="@ReadOnly" autocomplete="off"
+           aria-label="@AriaLabel" aria-invalid="@(IsInvalid ? "true" : null)" @onchange="OnText" @attributes="AdditionalAttributes" />
+    <button type="button" class="az-input-box__btn" aria-label="Choose time" aria-haspopup="listbox" aria-expanded="@(_open ? "true" : "false")" disabled="@(Disabled || ReadOnly)" @onclick="() => _open = !_open">
+        <AzIcon Name="@AzIcons.Clock" Size="14" />
+    </button>
+</div>
+<AzPopup @bind-Open="_open" Anchor="_anchor" MatchWidth="true" AutoFocus="true">
+    <div class="az-options" role="listbox" aria-label="Times" data-az-nav="vertical" style="max-height:240px;overflow:auto">
+        @for (var m = 0; m < 24 * 60; m += Math.Max(1, StepMinutes))
+        {
+            var time = new TimeOnly(m / 60, m % 60);
+            var selected = Value is { } v && v.Hour == time.Hour && v.Minute == time.Minute;
+            <button type="button" class="az-option" role="option" aria-selected="@(selected ? "true" : "false")" tabindex="-1" data-az-nav-item data-az-autofocus="@(selected ? "" : null)"
+                    @onclick="() => Pick(time)">@time.ToString(Format, System.Globalization.CultureInfo.InvariantCulture)</button>
+        }
+    </div>
+</AzPopup>
+
+@code {
+    private ElementReference _anchor;
+    private bool _open;
+    private string _text = "";
+
+    /// <summary>Display format.</summary>
+    [Parameter] public string Format { get; set; } = "h:mm tt";
+    /// <summary>Minutes between the suggested times.</summary>
+    [Parameter] public int StepMinutes { get; set; } = 30;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        _text = Value?.ToString(Format, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    }
+
+    private async Task Pick(TimeOnly time)
+    {
+        _open = false;
+        await SetValueAsync(time);
+        _text = Value?.ToString(Format, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    }
+
+    private async Task OnText(ChangeEventArgs e)
+    {
+        var text = ((string?)e.Value)?.Trim();
+        if (string.IsNullOrEmpty(text)) await SetValueAsync(null);
+        else if (TimeOnly.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var t)) await SetValueAsync(t);
+        _text = Value?.ToString(Format, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+    }
+}

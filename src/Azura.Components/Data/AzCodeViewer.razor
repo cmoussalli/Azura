@@ -1,0 +1,79 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@inject AzuraJs Js
+<div class="@Cls("az-code")" style="@Style" @attributes="AdditionalAttributes">
+    @if (Title is not null || ShowCopy || Collapsible)
+    {
+        <div class="az-code__bar">
+            @if (Collapsible)
+            {
+                <button type="button" class="az-code__btn" aria-expanded="@(Collapsed ? "false" : "true")" aria-label="@(Collapsed ? "Expand code" : "Collapse code")" @onclick="ToggleCollapsed">
+                    <AzIcon Name="@(Collapsed ? AzIcons.ChevronRight : AzIcons.ChevronDown)" Size="12" />
+                </button>
+            }
+            <span class="az-code__title">@Title</span>
+            @if (ShowCopy)
+            {
+                <button type="button" class="az-code__btn az-code__btn--text" @onclick="Copy">
+                    <AzIcon Name="@(_copied ? AzIcons.Check : AzIcons.Copy)" Size="14" /><span>@(_copied ? "Copied" : "Copy")</span>
+                </button>
+            }
+        </div>
+    }
+    @if (!Collapsed)
+    {
+        <pre class="az-code__pre @(ShowLineNumbers ? "az-code__pre--numbers" : null) @(Wrap ? "az-code__pre--wrap" : null)" style="@(MaxHeight is null ? null : $"max-height:{MaxHeight}")" tabindex="0"><code>@foreach (var line in _lines)
+            {
+                <span class="az-code__line">@((MarkupString)line)</span>
+            }</code></pre>
+    }
+</div>
+
+@code {
+    private List<string> _lines = [];
+    private string? _lastCode, _lastLanguage;
+    private bool _copied;
+
+    /// <summary>The code to show.</summary>
+    [Parameter] public string? Code { get; set; }
+    /// <summary>Language for highlighting: json, csharp, js, html, razor, xml. Anything else is plain text.</summary>
+    [Parameter] public string? Language { get; set; }
+    /// <summary>Title shown in the header bar.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Shows line numbers.</summary>
+    [Parameter] public bool ShowLineNumbers { get; set; } = true;
+    /// <summary>Shows the copy button.</summary>
+    [Parameter] public bool ShowCopy { get; set; } = true;
+    /// <summary>Wraps long lines.</summary>
+    [Parameter] public bool Wrap { get; set; }
+    /// <summary>CSS max height; the code scrolls beyond it.</summary>
+    [Parameter] public string? MaxHeight { get; set; }
+    /// <summary>Shows a collapse toggle in the header.</summary>
+    [Parameter] public bool Collapsible { get; set; }
+    /// <summary>Whether the code is collapsed.</summary>
+    [Parameter] public bool Collapsed { get; set; }
+    /// <summary>Raised when the code is collapsed or expanded.</summary>
+    [Parameter] public EventCallback<bool> CollapsedChanged { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (_lastCode == Code && _lastLanguage == Language) return;
+        _lastCode = Code;
+        _lastLanguage = Language;
+        _lines = (Code ?? "").Replace("\r\n", "\n").TrimEnd('\n').Split('\n').Select(l => AzHighlighter.Highlight(l, Language)).ToList();
+    }
+
+    private async Task ToggleCollapsed()
+    {
+        Collapsed = !Collapsed;
+        await CollapsedChanged.InvokeAsync(Collapsed);
+    }
+
+    private async Task Copy()
+    {
+        _copied = await Js.InvokeAsync<bool>("copyText", Code ?? "");
+        StateHasChanged();
+        await Task.Delay(1500);
+        _copied = false;
+    }
+}

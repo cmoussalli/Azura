@@ -1,0 +1,5 @@
+.az-theme-switcher { display: inline-flex; border: 1px solid var(--az-border-input); border-radius: var(--az-radius); overflow: hidden; }
+.az-theme-switcher__opt { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 10px; border: 0; border-right: 1px solid var(--az-border-input); background: var(--az-bg); color: var(--az-fg); cursor: pointer; outline-offset: -2px; }
+.az-theme-switcher__opt:last-child { border-right: 0; }
+.az-theme-switcher__opt:hover { background: var(--az-bg-hover); }
+.az-theme-switcher__opt--on, .az-theme-switcher__opt--on:hover { background: var(--az-primary-bg); color: var(--az-on-accent); }

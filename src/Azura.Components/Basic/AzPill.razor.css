@@ -1,0 +1,4 @@
+.az-pill { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--az-bg-subtle); border: 1px solid var(--az-border); font-size: var(--az-font-size-sm); white-space: nowrap; }
+.az-pill__text { overflow: hidden; text-overflow: ellipsis; }
+.az-pill__remove { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-right: -5px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--az-fg-2); cursor: pointer; }
+.az-pill__remove:hover { background: var(--az-bg-pressed); color: var(--az-fg); }

@@ -1,0 +1,71 @@
+@page "/components/navigation"
+<DemoPage Title="Tabs, steps and paging" Subtitle="AzTabs, AzStepper, AzPagination, AzResourceMenu" Icon="@AzIcons.List" Parent="All services">
+    <DemoSection Title="Tabs" Description="Tabs with icons, counts and error dots. Left/Right arrows move between tabs; tabs that do not fit move into a '...' menu." Code="@Snip.Tabs"
+                 Params="ActiveKey|string|Key (or title) of the active tab; supports two-way binding.
+                         KeepAlive|bool|Keeps inactive tab content rendered so its state survives.
+                         AzTab.HasError|bool|Shows a red dot on the tab.
+                         AzTab.Count|int?|Count shown after the title.">
+        <AzTabs @bind-ActiveKey="_tab">
+            <AzTab Title="Overview" Icon="@AzIcons.Home"><p>General information about the resource.</p></AzTab>
+            <AzTab Title="Properties"><p>Properties content.</p></AzTab>
+            <AzTab Title="Monitoring" Icon="@AzIcons.Chart"><p>Monitoring content.</p></AzTab>
+            <AzTab Title="Issues" Count="3" HasError="true"><AzMessageBar Severity="AzSeverity.Error">3 issues need your attention.</AzMessageBar></AzTab>
+            <AzTab Title="Capabilities"><p>Capabilities content.</p></AzTab>
+            <AzTab Title="Recommendations"><p>Recommendations content.</p></AzTab>
+            <AzTab Title="Tutorials"><p>Tutorials content.</p></AzTab>
+            <AzTab Title="Disabled" Disabled="true" />
+            <AzTab Title="Tools and SDKs"><p>Tools content.</p></AzTab>
+            <AzTab Title="Change history"><p>Change history content.</p></AzTab>
+            <AzTab Title="Export template"><p>Export template content.</p></AzTab>
+            <AzTab Title="Support and troubleshooting"><p>Support content.</p></AzTab>
+        </AzTabs>
+        <div class="demo-out">Active tab: @(_tab ?? "Overview")</div>
+    </DemoSection>
+
+    <DemoSection Title="Stepper" Description="Progress steps, horizontal or vertical, with completed, current and failed states." Code="@Snip.Stepper" Language="csharp">
+        <AzStepper Steps="_steps" Current="_current" OnStepClick="i => _current = i" />
+        <div class="az-row" style="margin:16px 0">
+            <AzButton Disabled="@(_current == 0)" OnClick="() => _current--">Back</AzButton>
+            <AzButton Appearance="AzButtonAppearance.Primary" Disabled="@(_current >= _steps.Count)" OnClick="() => _current++">@(_current >= _steps.Count - 1 ? "Finish" : "Next")</AzButton>
+        </div>
+        <AzStepper Steps="_failed" Current="2" Orientation="AzOrientation.Vertical" Style="max-width:360px" />
+    </DemoSection>
+
+    <DemoSection Title="Pagination" Description="Previous/Next with a page selector, a record summary and an optional page-size selector." Code="@Snip.Pagination">
+        <AzPagination @bind-Page="_page" @bind-PageSize="_size" TotalItems="1234" PageSizeOptions="Sizes" />
+        <div class="demo-out">Page @_page, @_size per page.</div>
+    </DemoSection>
+
+    <DemoSection Title="Resource menu" Description="The left menu of a resource blade: a filter box, items with icons, collapsible groups and a selected state." Code="@Snip.ResourceMenu">
+        <div style="display:grid;grid-template-columns:240px 1fr;height:360px;border:1px solid var(--az-border)">
+            <div style="border-right:1px solid var(--az-border);min-height:0;padding-top:8px">
+                <AzResourceMenu @bind-SelectedKey="_view">
+                    <AzResourceMenuItem Text="Overview" Icon="@AzIcons.Home" />
+                    <AzResourceMenuItem Text="Activity log" Icon="@AzIcons.Document" />
+                    <AzResourceMenuItem Text="Access control (IAM)" Icon="@AzIcons.People" />
+                    <AzResourceMenuItem Text="Tags" Icon="@AzIcons.Tag" />
+                    <AzResourceMenuGroup Title="Settings">
+                        <AzResourceMenuItem Text="Configuration" Icon="@AzIcons.Settings" />
+                        <AzResourceMenuItem Text="Properties" Icon="@AzIcons.List" />
+                        <AzResourceMenuItem Text="Locks" Icon="@AzIcons.Lock" />
+                    </AzResourceMenuGroup>
+                    <AzResourceMenuGroup Title="Monitoring">
+                        <AzResourceMenuItem Text="Alerts" Icon="@AzIcons.Bell" />
+                        <AzResourceMenuItem Text="Metrics" Icon="@AzIcons.Chart" />
+                        <AzResourceMenuItem Text="Logs" Icon="@AzIcons.Pulse" />
+                    </AzResourceMenuGroup>
+                </AzResourceMenu>
+            </div>
+            <div class="demo-box" style="border:0">Selected: @_view</div>
+        </div>
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private static readonly int[] Sizes = [10, 25, 50, 100];
+    private readonly List<AzStepInfo> _steps = [new("Validate", "Check the template"), new("Deploy", "About 2 minutes"), new("Configure"), new("Verify")];
+    private readonly List<AzStepInfo> _failed = [new("Create resource group", "Succeeded"), new("Deploy storage", "Quota exceeded") { Error = true }, new("Deploy web app", "Waiting"), new("Assign roles")];
+    private string? _tab;
+    private string _view = "Overview";
+    private int _current = 1, _page = 3, _size = 25;
+}

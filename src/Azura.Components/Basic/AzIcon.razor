@@ -1,0 +1,42 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<svg class="@Cls("az-icon")" style="@_style" width="@Size" height="@Size" viewBox="@ViewBox" fill="@(_filled ? "currentColor" : "none")"
+     stroke="currentColor" stroke-width="@StrokeWidth" stroke-linecap="round" stroke-linejoin="round"
+     role="@(Title is null ? null : "img")" aria-label="@Title" aria-hidden="@(Title is null ? "true" : null)" focusable="false" @attributes="AdditionalAttributes">
+    @if (ChildContent is not null)
+    {
+        @ChildContent
+    }
+    else if (_path is not null)
+    {
+        <path d="@_path" />
+    }
+</svg>
+
+@code {
+    private string? _path;
+    private bool _filled;
+    private string? _style;
+
+    /// <summary>Icon name from <see cref="AzIcons"/> (or one registered with <c>AzIcons.Register</c>).</summary>
+    [Parameter] public string? Name { get; set; }
+    /// <summary>Width and height in pixels.</summary>
+    [Parameter] public int Size { get; set; } = 16;
+    /// <summary>CSS colour. Defaults to the current text colour.</summary>
+    [Parameter] public string? Color { get; set; }
+    /// <summary>Accessible name. When omitted the icon is decorative.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Stroke width.</summary>
+    [Parameter] public string StrokeWidth { get; set; } = "1.6";
+    /// <summary>SVG viewBox, for custom content.</summary>
+    [Parameter] public string ViewBox { get; set; } = "0 0 24 24";
+    /// <summary>Custom SVG content, used instead of <see cref="Name"/>.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        _path = AzIcons.Get(Name);
+        _filled = AzIcons.IsFilled(Name);
+        _style = Color is null ? Style : $"color:{Color};{Style}";
+    }
+}

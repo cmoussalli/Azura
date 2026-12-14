@@ -1,0 +1,89 @@
+@page "/components/panels"
+@inject IDialogService Dialogs
+<DemoPage Title="Panels and dialogs" Subtitle="AzContextPane, AzDockPanel, AzDialog, IDialogService" Icon="@AzIcons.Restore" Parent="All services">
+    <DemoSection Title="Context pane" Description="A flyout from the right in four widths with optional footer buttons. Focus is trapped inside, Escape closes it and focus returns to the opener." Code="@Snip.ContextPane"
+                 Params="Open|bool|Whether the pane is open; supports two-way binding.
+                         Size|AzSize|Small 320px, Medium 585px, Large 855px, XLarge 1125px.
+                         Modal|bool|Dims the page; clicking the backdrop closes the pane.
+                         Footer|RenderFragment|Footer buttons.">
+        <div class="az-row">
+            <AzRadioGroup TValue="AzSize" @bind-Value="_paneSize" Items="PaneSizes" Buttons="true" AriaLabel="Pane size" />
+            <AzCheckbox @bind-Value="_paneModal" Label="Modal" />
+            <AzButton Appearance="AzButtonAppearance.Primary" OnClick="() => _pane = true">Open context pane</AzButton>
+        </div>
+        <AzContextPane @bind-Open="_pane" Title="Scale settings" Subtitle="app-orders-prod" Size="_paneSize" Modal="_paneModal">
+            <ChildContent>
+                <div class="az-stack">
+                    <AzMessageBar>Changes are applied when you select Save.</AzMessageBar>
+                    <AzFormField Label="Instance count"><AzSlider @bind-Value="_instances" Min="1" Max="20" ShowValueBox="true" AriaLabel="Instance count" /></AzFormField>
+                    <AzFormField Label="Scale mode"><AzDropdown TValue="string" @bind-Value="_mode" Items="Modes" /></AzFormField>
+                    <AzFormField Label="Notes"><AzTextArea @bind-Value="_notes" /></AzFormField>
+                </div>
+            </ChildContent>
+            <Footer>
+                <AzButton Appearance="AzButtonAppearance.Primary" OnClick="() => _pane = false">Save</AzButton>
+                <AzButton OnClick="() => _pane = false">Discard</AzButton>
+            </Footer>
+        </AzContextPane>
+    </DemoSection>
+
+    <DemoSection Title="Dock panel" Description="A resizable bottom panel with minimize, maximize and close, like a cloud shell. Drag the top edge (or focus it and use the arrow keys) to resize. The Cloud Shell button in the top bar opens the docked instance of this panel." Code="@Snip.Dock" Flush="true">
+        <div style="display:flex;flex-direction:column;height:320px">
+            <div class="demo-box" style="flex:1 1 0;min-height:0;border:0">
+                <AzButton OnClick="() => _dock = true" Disabled="_dock">Reopen panel</AzButton>
+            </div>
+            <AzDockPanel @bind-Open="_dock" Title="Output" Icon="@AzIcons.Terminal" @bind-Height="_dockHeight">
+                <Toolbar><AzButton Appearance="AzButtonAppearance.Subtle" Size="AzSize.Small" Icon="@AzIcons.Delete">Clear</AzButton></Toolbar>
+                <ChildContent><div class="demo-terminal">Build started...
+Restore complete (0.8s)
+Azura.Components succeeded (2.1s)
+Build succeeded in 3.4s</div></ChildContent>
+            </AzDockPanel>
+        </div>
+        <div class="demo-out" style="padding:0 16px 8px">Height: @_dockHeight px</div>
+    </DemoSection>
+
+    <DemoSection Title="Dialogs" Description="Modal dialogs, declaratively or through IDialogService: alert, confirm, a custom component, and the 'type the resource name to confirm' delete dialog." Code="@Snip.Dialog" Language="csharp">
+        <div class="az-row">
+            <AzButton OnClick="() => _dialog = true">Declarative dialog</AzButton>
+            <AzButton OnClick="Alert">Alert</AzButton>
+            <AzButton OnClick="Confirm">Confirm</AzButton>
+            <AzButton OnClick="Rename">Custom component</AzButton>
+            <AzButton Appearance="AzButtonAppearance.Danger" Icon="@AzIcons.Delete" OnClick="Delete">Delete resource</AzButton>
+        </div>
+        <div class="demo-out">Result: @(_result ?? "none")</div>
+        <AzDialog @bind-Open="_dialog" Title="Stop virtual machine" LightDismiss="true">
+            <ChildContent>
+                <p>Do you want to stop <strong>vm-orders-prod</strong>? You will lose any public IP address that is not reserved.</p>
+                <AzCheckbox @bind-Value="_reserve" Label="Reserve the public IP address" />
+            </ChildContent>
+            <Footer>
+                <AzButton Appearance="AzButtonAppearance.Primary" OnClick="@(() => { _dialog = false; _result = $"Stopped (reserve IP: {_reserve})"; })">OK</AzButton>
+                <AzButton OnClick="() => _dialog = false">Cancel</AzButton>
+            </Footer>
+        </AzDialog>
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private static readonly List<AzOption<AzSize>> PaneSizes = [new(AzSize.Small, "Small"), new(AzSize.Medium, "Medium"), new(AzSize.Large, "Large"), new(AzSize.XLarge, "Extra large")];
+    private static readonly List<AzOption<string>> Modes = AzOption.From("Manual", "Automatic", "Rules based");
+    private AzSize _paneSize = AzSize.Medium;
+    private bool _pane, _paneModal = true, _dock = true, _dialog, _reserve;
+    private double _instances = 3;
+    private int _dockHeight = 160;
+    private string _mode = "Manual";
+    private string? _notes, _result;
+
+    private async Task Alert()
+    {
+        await Dialogs.AlertAsync("Quota reached", "You cannot create more virtual machines in this region. Request a quota increase to continue.");
+        _result = "Alert closed";
+    }
+
+    private async Task Confirm() => _result = await Dialogs.ConfirmAsync("Restart virtual machine", "Do you want to restart vm-orders-prod?") ? "Confirmed" : "Cancelled";
+
+    private async Task Rename() => _result = await Dialogs.ShowAsync<RenameDialog>("Rename resource", new Dictionary<string, object?> { ["Name"] = "vm-orders-prod" }) is string name ? $"Renamed to {name}" : "Cancelled";
+
+    private async Task Delete() => _result = await Dialogs.ConfirmDeleteAsync("vm-orders-prod") ? "Deleted" : "Cancelled";
+}

@@ -1,0 +1,84 @@
+@page "/components/inputs"
+<DemoPage Title="Inputs" Subtitle="AzFormField, AzTextBox, AzTextArea, AzNumberBox, AzPasswordBox, AzSearchBox, AzCheckbox, AzRadioGroup, AzToggle, AzSlider" Icon="@AzIcons.Edit" Parent="All services">
+    <DemoSection Title="Form field and text inputs" Description="AzFormField adds the label, the required asterisk, an info balloon, a description and the validation message. Layout is stacked by default or inline (label on the left) as in create forms." Code="@Snip.Inputs"
+                 Params="AzFormField.Label / Required / Info|string / bool / string|Label, asterisk and info balloon text.
+                         AzFormField.Inline|bool|Label on the left of the input.
+                         AzFormField.ValidationMessage|string|Explicit error; otherwise taken from the EditContext.
+                         Value|TValue|All inputs support bind-Value and work inside EditForm.
+                         Disabled / ReadOnly / Invalid|bool|Common input states.">
+        <div class="az-row" style="margin-bottom:16px"><AzCheckbox @bind-Value="_inline" Label="Inline layout" /><AzCheckbox @bind-Value="_disabled" Label="Disabled" /></div>
+        <div class="demo-form">
+            <AzFormField Label="Name" Required="true" Inline="_inline" Info="The name is shown in the portal and cannot be changed later." InfoLinkText="Naming rules" InfoLinkHref="https://example.com" Description="2-40 characters.">
+                <AzTextBox @bind-Value="_name" Placeholder="Enter a name" Disabled="_disabled" Immediate="true" />
+            </AzFormField>
+            <AzFormField Label="Host name" Inline="_inline">
+                <AzTextBox @bind-Value="_host" Prefix="https://" Suffix=".azura.example" Disabled="_disabled" />
+            </AzFormField>
+            <AzFormField Label="Read-only" Inline="_inline">
+                <AzTextBox Value="rg-web-prod" ReadOnly="true" />
+            </AzFormField>
+            <AzFormField Label="With error" Inline="_inline" ValidationMessage="The value must not be empty.">
+                <AzTextBox @bind-Value="_empty" Disabled="_disabled" />
+            </AzFormField>
+            <AzFormField Label="Description" Inline="_inline">
+                <AzTextArea @bind-Value="_description" Rows="3" Placeholder="Optional" Disabled="_disabled" />
+            </AzFormField>
+            <AzFormField Label="Instances" Inline="_inline" Description="Between 1 and 20.">
+                <AzNumberBox TValue="int" @bind-Value="_count" Min="1" Max="20" Disabled="_disabled" Style="width:120px" />
+            </AzFormField>
+            <AzFormField Label="Budget" Inline="_inline">
+                <AzNumberBox TValue="decimal?" @bind-Value="_budget" Min="0" Step="50" Suffix="USD" Placeholder="No limit" Disabled="_disabled" Style="width:180px" />
+            </AzFormField>
+            <AzFormField Label="Password" Required="true" Inline="_inline">
+                <AzPasswordBox @bind-Value="_password" Disabled="_disabled" />
+            </AzFormField>
+            <AzFormField Label="Search" Inline="_inline">
+                <AzSearchBox @bind-Value="_search" DebounceMs="250" Placeholder="Search by name" Disabled="_disabled" />
+            </AzFormField>
+        </div>
+        <div class="demo-out">Name: "@_name" · Instances: @_count · Budget: @(_budget?.ToString() ?? "none") · Search: "@_search"</div>
+    </DemoSection>
+
+    <DemoSection Title="Checkbox, radio group, toggle and slider" Description="Radio groups render as radios or as a joined button group. The slider can show an editable value box.">
+        <div class="demo-form">
+            <AzFormField Label="Options">
+                <div class="az-row" style="gap:20px">
+                    <AzCheckbox @bind-Value="_backup" Label="Enable backups" Disabled="_disabled" />
+                    <AzCheckbox Value="false" Indeterminate="true" Label="Indeterminate" />
+                    <AzCheckbox Value="true" Disabled="true" Label="Disabled" />
+                </div>
+            </AzFormField>
+            <AzFormField Label="Pricing tier">
+                <AzRadioGroup TValue="string" @bind-Value="_tier" Items="Tiers" Disabled="_disabled" />
+            </AzFormField>
+            <AzFormField Label="Image">
+                <AzRadioGroup TValue="string" @bind-Value="_os" Items="Os" Buttons="true" Disabled="_disabled" />
+            </AzFormField>
+            <AzFormField Label="Public network access">
+                <AzToggle @bind-Value="_public" OnText="Enabled" OffText="Disabled" Disabled="_disabled" />
+            </AzFormField>
+            <AzFormField Label="Disk size">
+                <AzSlider @bind-Value="_disk" Min="32" Max="1024" Step="32" ShowValueBox="true" Unit="GiB" Disabled="_disabled" AriaLabel="Disk size" />
+            </AzFormField>
+            <AzFormField Label="Sampling">
+                <AzSlider @bind-Value="_sampling" Unit="%" Disabled="_disabled" AriaLabel="Sampling" />
+            </AzFormField>
+        </div>
+        <div class="demo-out">Backups: @_backup · Tier: @_tier · Image: @_os · Public: @_public · Disk: @_disk GiB</div>
+    </DemoSection>
+</DemoPage>
+
+@code {
+    private static readonly List<AzOption<string>> Tiers =
+    [
+        new("Basic", "Basic") { Description = "For development and testing" }, new("Standard", "Standard") { Description = "For production workloads" },
+        new("Premium", "Premium") { Description = "Enhanced performance and scale" }, new("Isolated", "Isolated") { Disabled = true, Description = "Not available in this region" }
+    ];
+    private static readonly List<AzOption<string>> Os = AzOption.From("Linux", "Windows", "Custom image");
+    private bool _inline, _disabled, _backup = true, _public = true;
+    private string? _name = "app-orders", _host = "orders", _empty, _description, _password, _search;
+    private int _count = 2;
+    private decimal? _budget;
+    private string _tier = "Standard", _os = "Linux";
+    private double _disk = 128, _sampling = 40;
+}

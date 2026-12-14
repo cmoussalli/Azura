@@ -1,0 +1,72 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@if (Href is not null && !Disabled)
+{
+    <a class="@Css" style="@Style" href="@Href" target="@Target" title="@Title" aria-label="@AriaLabel" @attributes="AdditionalAttributes">@Content</a>
+}
+else
+{
+    <button type="@Type" class="@Css" style="@Style" disabled="@(Disabled || Loading)" title="@Title" aria-label="@AriaLabel" @onclick="OnClick" @attributes="AdditionalAttributes">@Content</button>
+}
+
+@code {
+    /// <summary>Visual style.</summary>
+    [Parameter] public AzButtonAppearance Appearance { get; set; }
+    /// <summary>Button text (alternative to child content).</summary>
+    [Parameter] public string? Text { get; set; }
+    /// <summary>Icon name shown before the text.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>Renders a square icon-only button. Provide <see cref="AriaLabel"/>.</summary>
+    [Parameter] public bool IconOnly { get; set; }
+    /// <summary>Size (Small, Medium or Large).</summary>
+    [Parameter] public AzSize Size { get; set; } = AzSize.Medium;
+    /// <summary>Disables the button.</summary>
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>Shows a spinner and disables the button.</summary>
+    [Parameter] public bool Loading { get; set; }
+    /// <summary>Shows a chevron after the text (for menu buttons).</summary>
+    [Parameter] public bool ShowChevron { get; set; }
+    /// <summary>The button's type attribute.</summary>
+    [Parameter] public string Type { get; set; } = "button";
+    /// <summary>Renders the button as a link to this address.</summary>
+    [Parameter] public string? Href { get; set; }
+    /// <summary>Link target, when <see cref="Href"/> is set.</summary>
+    [Parameter] public string? Target { get; set; }
+    /// <summary>Tooltip text.</summary>
+    [Parameter] public string? Title { get; set; }
+    /// <summary>Accessible label (required for icon-only buttons).</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+    /// <summary>Raised when the button is clicked.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    /// <summary>Button content.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string Css => Cls("az-btn", Appearance == AzButtonAppearance.Default ? null : $"az-btn--{Appearance.ToString().ToLowerInvariant()}",
+        IconOnly ? "az-btn--icon" : null, Size == AzSize.Medium ? null : $"az-btn--{Size.Css()}");
+
+    private RenderFragment Content => @<text>
+        @if (Loading)
+        {
+            <span class="az-btn__spinner" aria-hidden="true"></span>
+        }
+        else if (Icon is not null)
+        {
+            <AzIcon Name="@Icon" />
+        }
+        @if (!IconOnly)
+        {
+            @if (ChildContent is not null)
+            {
+                @ChildContent
+            }
+            else
+            {
+                <span>@Text</span>
+            }
+        }
+        @if (ShowChevron)
+        {
+            <AzIcon Name="@AzIcons.ChevronDown" Size="12" Class="az-btn__chevron" />
+        }
+    </text>;
+}

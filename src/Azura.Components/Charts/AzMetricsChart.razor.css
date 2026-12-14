@@ -1,0 +1,5 @@
+.az-metrics { min-width: 0; }
+.az-metrics__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.az-metrics__title { font-size: 14px; line-height: 20px; }
+.az-metrics__spacer { flex: 1; }
+.az-metrics__empty { display: flex; align-items: center; justify-content: center; min-height: 160px; color: var(--az-fg-2); border: 1px dashed var(--az-border-2); }

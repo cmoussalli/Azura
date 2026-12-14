@@ -1,0 +1,99 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<article class="@Cls("az-gcard")" style="@Style" role="listitem" @attributes="AdditionalAttributes">
+    <div class="az-gcard__top">
+        <div class="az-gcard__icon" style="@(IconBackground is null ? null : $"background:{IconBackground}")">
+            @if (IconContent is not null)
+            {
+                @IconContent
+            }
+            else
+            {
+                <AzIcon Name="@(Icon ?? AzIcons.Cube)" Size="28" Color="@IconColor" />
+            }
+        </div>
+        @if (ShowFavorite)
+        {
+            <button type="button" class="az-gcard__fav @(Favorite ? "az-gcard__fav--on" : null)" aria-pressed="@(Favorite ? "true" : "false")" aria-label="@(Favorite ? $"Remove {Title} from favorites" : $"Add {Title} to favorites")" @onclick="ToggleFavorite">
+                <AzIcon Name="@AzIcons.Heart" Size="16" />
+            </button>
+        }
+    </div>
+    <h3 class="az-gcard__title">
+        @if (Href is not null)
+        {
+            <a href="@Href">@Title</a>
+        }
+        else if (OnClick.HasDelegate)
+        {
+            <button type="button" @onclick="OnClick">@Title</button>
+        }
+        else
+        {
+            @Title
+        }
+    </h3>
+    @if (Publisher is not null)
+    {
+        <div class="az-gcard__publisher">@Publisher</div>
+    }
+    @if (Category is not null)
+    {
+        <div class="az-gcard__category">@Category</div>
+    }
+    @if (Description is not null)
+    {
+        <p class="az-gcard__desc">@Description</p>
+    }
+    @ChildContent
+    <div class="az-gcard__foot">
+        @if (OnCreate.HasDelegate)
+        {
+            <AzButton Appearance="AzButtonAppearance.Link" OnClick="OnCreate" AriaLabel="@($"{CreateText} {Title}")">@CreateText</AzButton>
+        }
+        @Footer
+    </div>
+</article>
+
+@code {
+    /// <summary>Offer name.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    /// <summary>Publisher name.</summary>
+    [Parameter] public string? Publisher { get; set; }
+    /// <summary>Category text.</summary>
+    [Parameter] public string? Category { get; set; }
+    /// <summary>Short description.</summary>
+    [Parameter] public string? Description { get; set; }
+    /// <summary>Icon name.</summary>
+    [Parameter] public string? Icon { get; set; }
+    /// <summary>CSS colour of the icon.</summary>
+    [Parameter] public string? IconColor { get; set; } = "var(--az-accent)";
+    /// <summary>CSS background of the icon box.</summary>
+    [Parameter] public string? IconBackground { get; set; }
+    /// <summary>Custom icon content (an image or SVG).</summary>
+    [Parameter] public RenderFragment? IconContent { get; set; }
+    /// <summary>Makes the title a link.</summary>
+    [Parameter] public string? Href { get; set; }
+    /// <summary>Raised when the title is clicked.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    /// <summary>Text of the create action.</summary>
+    [Parameter] public string CreateText { get; set; } = "Create";
+    /// <summary>When set, the create action is shown.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnCreate { get; set; }
+    /// <summary>Shows the favorite (heart) button.</summary>
+    [Parameter] public bool ShowFavorite { get; set; }
+    /// <summary>Whether the offer is a favorite.</summary>
+    [Parameter] public bool Favorite { get; set; }
+    /// <summary>Raised when the favorite button is toggled.</summary>
+    [Parameter] public EventCallback<bool> FavoriteChanged { get; set; }
+    /// <summary>Extra content under the description.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Extra footer content.</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    private async Task ToggleFavorite()
+    {
+        Favorite = !Favorite;
+        await FavoriteChanged.InvokeAsync(Favorite);
+    }
+}

@@ -1,0 +1,9 @@
+.az-progress { width: 100%; }
+.az-progress__label { margin-bottom: 4px; font-weight: 600; }
+.az-progress__track { position: relative; height: 4px; background: var(--az-border); border-radius: 2px; overflow: hidden; }
+.az-progress__bar { height: 100%; background: var(--az-accent); transition: width .2s; }
+.az-progress__bar--success { background: var(--az-success); }
+.az-progress__bar--warning { background: var(--az-warning); }
+.az-progress__bar--error { background: var(--az-error); }
+.az-progress__bar--indeterminate { position: absolute; width: 40%; background: linear-gradient(90deg, transparent, var(--az-accent), transparent); animation: az-indeterminate 1.6s linear infinite; }
+.az-progress__desc { margin-top: 4px; color: var(--az-fg-2); font-size: var(--az-font-size-sm); }

@@ -1,0 +1,7 @@
+.az-shell { display: flex; flex-direction: column; height: 100vh; overflow: hidden; background: var(--az-bg); color: var(--az-fg); }
+.az-shell__skip { position: absolute; left: -9999px; top: 4px; z-index: 2000; padding: 6px 12px; background: var(--az-surface); color: var(--az-link); border: 1px solid var(--az-border-2); }
+.az-shell__skip:focus { left: 4px; }
+.az-shell__top { flex: none; }
+.az-shell__body { flex: 1; display: flex; min-height: 0; }
+.az-shell__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.az-shell__content { flex: 1 1 0; min-height: 0; overflow: auto; outline: 0; position: relative; }

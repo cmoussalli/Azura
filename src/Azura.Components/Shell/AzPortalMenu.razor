@@ -1,0 +1,95 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IAsyncDisposable
+@inject AzuraJs Js
+@if (Mode == AzPortalMenuMode.Docked)
+{
+    <nav class="@Cls("az-pmenu az-pmenu--docked", Collapsed ? "az-pmenu--collapsed" : null)" style="@Style" aria-label="@AriaLabel" @attributes="AdditionalAttributes">
+        <div class="az-pmenu__items">
+            <CascadingValue Value="_state">@ChildContent</CascadingValue>
+        </div>
+        @if (Collapsible)
+        {
+            <button type="button" class="az-pmenu__collapse" aria-label="@(Collapsed ? "Expand menu" : "Collapse menu")" title="@(Collapsed ? "Expand menu" : "Collapse menu")" aria-expanded="@(Collapsed ? "false" : "true")" @onclick="ToggleCollapsed">
+                <AzIcon Name="@(Collapsed ? AzIcons.ChevronRight : AzIcons.ChevronLeft)" Size="14" />
+            </button>
+        }
+    </nav>
+}
+else if (Open)
+{
+    <div class="az-pmenu-backdrop" @onclick="CloseAsync"></div>
+    <nav @ref="_el" class="@Cls("az-pmenu az-pmenu--flyout")" style="@Style" aria-label="@AriaLabel" tabindex="-1" @onkeydown="OnKey" @attributes="AdditionalAttributes">
+        <div class="az-pmenu__items">
+            <CascadingValue Value="_state">@ChildContent</CascadingValue>
+        </div>
+    </nav>
+}
+
+@code {
+    private readonly string _key = NewId("pm");
+    private ElementReference _el;
+    private bool _trapped;
+    private AzPortalMenuState _state = default!;
+
+    /// <summary>Flyout (opened by the hamburger button) or Docked (always visible).</summary>
+    [Parameter] public AzPortalMenuMode Mode { get; set; } = AzPortalMenuMode.Flyout;
+    /// <summary>Whether the flyout is open.</summary>
+    [Parameter] public bool Open { get; set; }
+    /// <summary>Raised when the flyout closes itself.</summary>
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    /// <summary>Whether the docked menu is collapsed to icons.</summary>
+    [Parameter] public bool Collapsed { get; set; }
+    /// <summary>Raised when the docked menu is collapsed or expanded.</summary>
+    [Parameter] public EventCallback<bool> CollapsedChanged { get; set; }
+    /// <summary>Shows the collapse button in docked mode.</summary>
+    [Parameter] public bool Collapsible { get; set; } = true;
+    /// <summary>Accessible label.</summary>
+    [Parameter] public string AriaLabel { get; set; } = "Portal menu";
+    /// <summary>Menu items (<c>AzNavItem</c>, <c>AzNavDivider</c>).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        var collapsed = Mode == AzPortalMenuMode.Docked && Collapsed;
+        if (_state is null || _state.Collapsed != collapsed) _state = new AzPortalMenuState(collapsed, ItemInvoked);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var flyoutOpen = Mode == AzPortalMenuMode.Flyout && Open;
+        if (flyoutOpen && !_trapped)
+        {
+            _trapped = true;
+            await Js.InvokeVoidAsync("trapFocus", _key, _el);
+        }
+        else if (!flyoutOpen && _trapped)
+        {
+            _trapped = false;
+            await Js.InvokeVoidAsync("releaseFocus", _key);
+        }
+    }
+
+    private Task ItemInvoked() => Mode == AzPortalMenuMode.Flyout && Open ? CloseAsync() : Task.CompletedTask;
+
+    private async Task CloseAsync()
+    {
+        Open = false;
+        await OpenChanged.InvokeAsync(false);
+        StateHasChanged();
+    }
+
+    private async Task ToggleCollapsed()
+    {
+        Collapsed = !Collapsed;
+        OnParametersSet();
+        await CollapsedChanged.InvokeAsync(Collapsed);
+    }
+
+    private Task OnKey(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_trapped) await Js.InvokeVoidAsync("releaseFocus", _key);
+    }
+}

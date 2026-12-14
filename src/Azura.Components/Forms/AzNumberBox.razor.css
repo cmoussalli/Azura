@@ -1,0 +1,4 @@
+.az-number__spin { display: flex; flex-direction: column; align-self: stretch; flex: none; border-left: 1px solid var(--az-border); }
+.az-number__spin button { flex: 1; display: flex; align-items: center; justify-content: center; width: 18px; padding: 0; border: 0; background: transparent; color: var(--az-fg-2); cursor: pointer; }
+.az-number__spin button:hover { background: var(--az-bg-hover); color: var(--az-fg); }
+.az-number__spin button:disabled { pointer-events: none; color: var(--az-fg-disabled); }

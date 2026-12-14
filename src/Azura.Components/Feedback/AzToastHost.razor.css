@@ -1,0 +1,11 @@
+.az-toasts { position: fixed; z-index: 950; top: calc(var(--az-topbar-height) + 8px); right: 12px; display: flex; flex-direction: column; gap: 8px; width: 340px; max-width: calc(100vw - 24px); pointer-events: none; }
+.az-toast { display: flex; align-items: flex-start; gap: 10px; padding: 12px; background: var(--az-surface); color: var(--az-fg); border: 1px solid var(--az-border-2); border-radius: var(--az-radius); box-shadow: var(--az-shadow-3); pointer-events: auto; animation: az-slide-left .18s; }
+.az-toast__icon { flex: none; display: inline-flex; padding-top: 1px; color: var(--az-info); }
+.az-toast--success .az-toast__icon { color: var(--az-success); }
+.az-toast--warning .az-toast__icon { color: var(--az-warning); }
+.az-toast--error .az-toast__icon { color: var(--az-error); }
+.az-toast__body { flex: 1; min-width: 0; }
+.az-toast__title { font-weight: 600; }
+.az-toast__msg { color: var(--az-fg-2); margin-top: 2px; overflow-wrap: anywhere; }
+.az-toast__close { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--az-radius); background: transparent; color: var(--az-fg-2); cursor: pointer; }
+.az-toast__close:hover { background: var(--az-bg-hover); color: var(--az-fg); }

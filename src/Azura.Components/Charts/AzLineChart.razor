@@ -1,0 +1,170 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+@implements IAsyncDisposable
+@inject AzuraJs Js
+<div @ref="_root" class="@Cls("az-chart")" style="@Style" @attributes="AdditionalAttributes">
+    <svg class="az-chart__svg" viewBox="0 0 @W @Height" style="height:@(Height)px" role="img" aria-label="@(AriaLabel ?? "Line chart")">
+        @for (var i = 0; i <= 4; i++)
+        {
+            var value = _yMin + (_yMax - _yMin) * i / 4;
+            var y = Y(value);
+            <g>
+                <line x1="@Left" x2="@(W - Right)" y1="@F(y)" y2="@F(y)" class="az-chart__grid" />
+                <text x="@(Left - 6)" y="@F(y + 3.5)" text-anchor="end" class="az-chart__tick">@(AzFormat.Compact(value))@Unit</text>
+            </g>
+        }
+        @foreach (var tick in _xTicks)
+        {
+            <g><text x="@F(X(tick))" y="@(Height - 6)" text-anchor="middle" class="az-chart__tick">@tick.ToString(_xFormat)</text></g>
+        }
+        @for (var s = 0; s < Series.Count; s++)
+        {
+            var series = Series[s];
+            if (_hidden.Contains(series.Name) || series.Points.Count == 0) continue;
+            var color = Color(s);
+            var line = Path(series);
+            @if (Area)
+            {
+                <path d="@($"{line} L{F(X(series.Points[^1].X))} {F(Y(_yMin))} L{F(X(series.Points[0].X))} {F(Y(_yMin))} Z")" fill="@color" opacity="0.14" stroke="none" />
+            }
+            <path d="@line" fill="none" stroke="@color" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+            @if (series.Points.Count <= MaxMarkers)
+            {
+                @foreach (var p in series.Points)
+                {
+                    <circle cx="@F(X(p.X))" cy="@F(Y(p.Y))" r="4" fill="@color" class="az-chart__pt"><title>@($"{series.Name}: {AzFormat.Compact(p.Y)}{Unit} at {p.X:g}")</title></circle>
+                }
+            }
+        }
+    </svg>
+    @if (ShowLegend)
+    {
+        <ul class="az-chart__legend" aria-label="Legend">
+            @for (var s = 0; s < Series.Count; s++)
+            {
+                var series = Series[s];
+                var off = _hidden.Contains(series.Name);
+                <li>
+                    <button type="button" class="az-chart__key @(off ? "az-chart__key--off" : null)" aria-pressed="@(off ? "false" : "true")" title="@(off ? "Show series" : "Hide series")" @onclick="() => ToggleSeries(series.Name)">
+                        <span class="az-chart__swatch" style="background:@Color(s)"></span>
+                        <span class="az-chart__name">@series.Name</span>
+                        <span class="az-chart__value">@Summary(series)@Unit</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private const int Left = 48, Right = 12, Top = 10, Bottom = 24;
+    private readonly HashSet<string> _hidden = [];
+    private double _yMin, _yMax;
+    private DateTime _xMin, _xMax;
+    private List<DateTime> _xTicks = [];
+    private string _xFormat = "HH:mm";
+
+    /// <summary>The series to plot.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<AzChartSeries> Series { get; set; } = [];
+    /// <summary>Fills the area under each line.</summary>
+    [Parameter] public bool Area { get; set; }
+    /// <summary>Measures the container and draws at its pixel width so text stays crisp. When false, <see cref="Width"/> is used and the drawing scales.</summary>
+    [Parameter] public bool Responsive { get; set; } = true;
+    /// <summary>Width of the drawing in SVG units (the chart scales to its container).</summary>
+    [Parameter] public int Width { get; set; } = 720;
+    /// <summary>Height of the drawing in SVG units.</summary>
+    [Parameter] public int Height { get; set; } = 240;
+    /// <summary>Unit appended to values (e.g. "%").</summary>
+    [Parameter] public string? Unit { get; set; }
+    /// <summary>Starts the Y axis at zero.</summary>
+    [Parameter] public bool ZeroBased { get; set; } = true;
+    /// <summary>Shows the legend with a summary value per series. Clicking a series hides it.</summary>
+    [Parameter] public bool ShowLegend { get; set; } = true;
+    /// <summary>How the legend value is aggregated: avg, sum, min, max or last.</summary>
+    [Parameter] public string Aggregation { get; set; } = "avg";
+    /// <summary>Point markers (with tooltips) are drawn when a series has at most this many points.</summary>
+    [Parameter] public int MaxMarkers { get; set; } = 60;
+    /// <summary>Accessible description of the chart.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+
+    private static string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    private string Color(int index) => Series[index].Color ?? $"var(--az-chart-{index % 8 + 1})";
+    private double X(DateTime t) => _xMax == _xMin ? Left : Left + (t - _xMin).TotalSeconds / (_xMax - _xMin).TotalSeconds * (W - Left - Right);
+    private double Y(double v) => Top + (Height - Top - Bottom) * (1 - (v - _yMin) / (_yMax - _yMin));
+    private string Path(AzChartSeries s) => string.Join(' ', s.Points.Select((p, i) => $"{(i == 0 ? 'M' : 'L')}{F(X(p.X))} {F(Y(p.Y))}"));
+
+    protected override void OnParametersSet()
+    {
+        var points = Series.Where(s => !_hidden.Contains(s.Name)).SelectMany(s => s.Points).ToList();
+        if (points.Count == 0)
+        {
+            _yMin = 0; _yMax = 1; _xMin = DateTime.Now.AddHours(-1); _xMax = DateTime.Now;
+        }
+        else
+        {
+            _xMin = points.Min(p => p.X); _xMax = points.Max(p => p.X);
+            var max = points.Max(p => p.Y);
+            var min = ZeroBased ? Math.Min(0, points.Min(p => p.Y)) : points.Min(p => p.Y);
+            _yMax = Nice(max <= min ? min + 1 : max);
+            _yMin = ZeroBased || min >= 0 && min < _yMax / 4 ? Math.Min(0, min) : Math.Floor(min);
+            if (_yMax <= _yMin) _yMax = _yMin + 1;
+        }
+        var span = _xMax - _xMin;
+        _xFormat = span.TotalDays > 2 ? "MMM d" : span.TotalHours > 30 ? "MMM d HH:mm" : "HH:mm";
+        _xTicks = Enumerable.Range(0, 6).Select(i => _xMin + span * (i / 5.0)).ToList();
+    }
+
+    private static double Nice(double v)
+    {
+        if (v <= 0) return 1;
+        var exp = Math.Pow(10, Math.Floor(Math.Log10(v)));
+        var f = v / exp;
+        return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 4 ? 4 : f <= 5 ? 5 : 10) * exp;
+    }
+
+    private string Summary(AzChartSeries s)
+    {
+        if (s.Points.Count == 0) return "--";
+        var values = s.Points.Select(p => p.Y);
+        return AzFormat.Compact(Aggregation.ToLowerInvariant() switch
+        {
+            "sum" => values.Sum(), "min" => values.Min(), "max" => values.Max(), "last" => s.Points[^1].Y, _ => values.Average()
+        });
+    }
+
+    private void ToggleSeries(string name)
+    {
+        if (!_hidden.Remove(name)) _hidden.Add(name);
+        OnParametersSet();
+    }
+    private readonly string _key = NewId("chart");
+    private ElementReference _root;
+    private int? _measured;
+    private bool _observing;
+    private DotNetObjectReference<AzLineChart>? _ref;
+
+    private int W => Responsive && _measured is { } m ? m : Width;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Responsive || _observing) return;
+        _observing = true;
+        _ref = DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("observeSize", _key, _root, _ref);
+    }
+
+    /// <summary>Called from script when the container width changes.</summary>
+    [JSInvokable]
+    public void OnResize(int width)
+    {
+        if (_measured == width) return;
+        _measured = Math.Max(160, width);
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_observing) await Js.InvokeVoidAsync("unobserve", _key);
+        _ref?.Dispose();
+    }
+}

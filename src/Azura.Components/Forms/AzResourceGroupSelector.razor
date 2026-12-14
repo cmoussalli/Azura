@@ -1,0 +1,61 @@
+@namespace Azura.Components
+@inherits AzInputBase<string>
+<div class="@Cls("az-rg")" style="@Style">
+    <AzDropdown TValue="string" Id="@InputId" Value="@Value" ValueChanged="SetValueAsync" Items="_options" Searchable="@(_options.Count > 8)" Placeholder="@(Placeholder ?? "Select a resource group")"
+                Disabled="Disabled" ReadOnly="ReadOnly" Invalid="IsInvalid" AriaLabel="@(AriaLabel ?? "Resource group")" NoResultsText="No resource groups" />
+    @if (AllowCreate && !Disabled && !ReadOnly)
+    {
+        <div class="az-rg__create">
+            <AzCallout @bind-Open="_creating" AutoFocus="true">
+                <Trigger><button type="button" class="az-link" aria-haspopup="dialog">Create new</button></Trigger>
+                <ChildContent>
+                    <p>A resource group is a container that holds related resources for a solution.</p>
+                    <AzFormField Label="Name" Required="true" ValidationMessage="@_error">
+                        <AzTextBox @bind-Value="_newName" Immediate="true" data-az-autofocus="" />
+                    </AzFormField>
+                </ChildContent>
+                <Footer>
+                    <AzButton Appearance="AzButtonAppearance.Primary" OnClick="Create">OK</AzButton>
+                    <AzButton OnClick="() => _creating = false">Cancel</AzButton>
+                </Footer>
+            </AzCallout>
+        </div>
+    }
+</div>
+
+@code {
+    private readonly List<string> _created = [];
+    private List<AzOption<string>> _options = [];
+    private bool _creating;
+    private string? _newName, _error;
+
+    /// <summary>Existing resource group names.</summary>
+    [Parameter, EditorRequired] public IEnumerable<string> ResourceGroups { get; set; } = [];
+    /// <summary>Shows the "Create new" link.</summary>
+    [Parameter] public bool AllowCreate { get; set; } = true;
+    /// <summary>Raised with the name when the user creates a new group.</summary>
+    [Parameter] public EventCallback<string> OnCreateNew { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        _options = _created.Select(n => new AzOption<string>(n, $"(New) {n}")).Concat(AzOption.From(ResourceGroups)).ToList();
+    }
+
+    private async Task Create()
+    {
+        var name = _newName?.Trim() ?? "";
+        _error = name.Length == 0 ? "The value must not be empty."
+            : name.Length > 90 ? "The name can be at most 90 characters."
+            : !name.All(c => char.IsLetterOrDigit(c) || c is '_' or '-' or '.' or '(' or ')') || name.EndsWith('.') ? "Use letters, digits, underscores, hyphens, periods and parentheses; the name cannot end with a period."
+            : _options.Any(o => string.Equals(o.Value, name, StringComparison.OrdinalIgnoreCase)) ? "A resource group with this name already exists."
+            : null;
+        if (_error is not null) return;
+        _created.Insert(0, name);
+        _creating = false;
+        _newName = null;
+        OnParametersSet();
+        await OnCreateNew.InvokeAsync(name);
+        await SetValueAsync(name);
+    }
+}

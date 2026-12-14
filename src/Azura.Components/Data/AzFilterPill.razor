@@ -1,0 +1,121 @@
+@namespace Azura.Components
+@inherits AzComponentBase
+<span class="@Cls("az-fpill")" style="@Style" @ref="_anchor" @attributes="AdditionalAttributes">
+    <button type="button" class="az-fpill__main" aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")" @onclick="Toggle">
+        <span class="az-fpill__label">@Label</span>
+        <span class="az-fpill__op">@Operator</span>
+        <span class="az-fpill__value">@Summary</span>
+    </button>
+    @if (Removable)
+    {
+        <button type="button" class="az-fpill__remove" aria-label="@($"Remove {Label} filter")" title="Remove filter" @onclick="OnRemove"><AzIcon Name="@AzIcons.Close" Size="10" /></button>
+    }
+</span>
+<AzPopup @bind-Open="_open" Anchor="_anchor" AutoFocus="true" Role="dialog" AriaLabel="@($"{Label} filter")">
+    <div class="az-fpill__editor">
+        <div class="az-fpill__title">@Label</div>
+        @if (ChildContent is not null)
+        {
+            @ChildContent
+        }
+        else
+        {
+            @if (Options.Count > 8)
+            {
+                <AzSearchBox @bind-Value="_filter" Placeholder="Filter values" Style="margin-bottom:6px" />
+            }
+            <div class="az-options az-fpill__list" role="listbox" aria-multiselectable="true" data-az-nav="vertical">
+                @if (string.IsNullOrEmpty(_filter))
+                {
+                    var all = _staged.Count == Options.Count;
+                    <button type="button" class="az-option" role="option" aria-selected="@(all ? "true" : "false")" data-az-nav-item @onclick="() => ToggleAll(!all)">
+                        <span class="az-checkmark @(all ? "az-checkmark--on" : null)"><AzIcon Name="@AzIcons.Check" Size="12" /></span><span class="az-option__text">Select all</span>
+                    </button>
+                }
+                @foreach (var option in Options.Where(o => string.IsNullOrEmpty(_filter) || o.Contains(_filter, StringComparison.OrdinalIgnoreCase)))
+                {
+                    var on = _staged.Contains(option);
+                    <button type="button" class="az-option" role="option" aria-selected="@(on ? "true" : "false")" tabindex="-1" data-az-nav-item @onclick="() => ToggleOne(option)">
+                        <span class="az-checkmark @(on ? "az-checkmark--on" : null)"><AzIcon Name="@AzIcons.Check" Size="12" /></span><span class="az-option__text">@(option.Length == 0 ? "(blank)" : option)</span>
+                    </button>
+                }
+            </div>
+            <div class="az-fpill__foot">
+                <AzButton Appearance="AzButtonAppearance.Primary" Disabled="@(_staged.Count == 0)" OnClick="Apply">Apply</AzButton>
+                <AzButton OnClick="() => _open = false">Cancel</AzButton>
+            </div>
+        }
+    </div>
+</AzPopup>
+
+@code {
+    private ElementReference _anchor;
+    private bool _open, _autoOpened;
+    private string? _filter;
+    private HashSet<string> _staged = [];
+
+    /// <summary>Field name, e.g. "Subscription".</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    /// <summary>Operator text.</summary>
+    [Parameter] public string Operator { get; set; } = "==";
+    /// <summary>The values that can be chosen.</summary>
+    [Parameter] public IReadOnlyList<string> Options { get; set; } = [];
+    /// <summary>The chosen values; null means all.</summary>
+    [Parameter] public IReadOnlyCollection<string>? Values { get; set; }
+    /// <summary>Raised when the user applies a selection (null when everything is selected).</summary>
+    [Parameter] public EventCallback<IReadOnlyCollection<string>?> ValuesChanged { get; set; }
+    /// <summary>Overrides the value text shown on the pill.</summary>
+    [Parameter] public string? ValueText { get; set; }
+    /// <summary>Shows the remove button.</summary>
+    [Parameter] public bool Removable { get; set; }
+    /// <summary>Raised when the remove button is clicked.</summary>
+    [Parameter] public EventCallback OnRemove { get; set; }
+    /// <summary>Opens the editor as soon as the pill is added.</summary>
+    [Parameter] public bool InitiallyOpen { get; set; }
+    /// <summary>Custom editor content, used instead of the value list.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string Summary => ValueText ?? Values switch
+    {
+        null => "all",
+        { Count: 0 } => "none",
+        { Count: 1 } => Values.First() is { Length: > 0 } v ? v : "(blank)",
+        _ => $"{Values.Count} selected"
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (InitiallyOpen && !_autoOpened)
+        {
+            _autoOpened = true;
+            Stage();
+            _open = true;
+        }
+    }
+
+    private void Stage()
+    {
+        _filter = null;
+        _staged = Values is null ? [.. Options] : [.. Values];
+    }
+
+    private void Toggle()
+    {
+        _open = !_open;
+        if (_open) Stage();
+    }
+
+    private void ToggleOne(string option)
+    {
+        if (!_staged.Remove(option)) _staged.Add(option);
+    }
+
+    private void ToggleAll(bool select) => _staged = select ? [.. Options] : [];
+
+    private async Task Apply()
+    {
+        _open = false;
+        Values = _staged.Count == Options.Count ? null : _staged.ToList();
+        await ValuesChanged.InvokeAsync(Values);
+    }
+}

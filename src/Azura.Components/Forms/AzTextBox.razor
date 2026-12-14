@@ -1,0 +1,35 @@
+@namespace Azura.Components
+@inherits AzInputBase<string>
+<div class="@Cls("az-input-box", IsInvalid ? "az-input-box--invalid" : null, Disabled ? "az-input-box--disabled" : null, ReadOnly ? "az-input-box--readonly" : null)" style="@Style">
+    @if (Prefix is not null)
+    {
+        <span class="az-input-box__affix">@Prefix</span>
+    }
+    <input id="@InputId" type="@Type" value="@Value" placeholder="@Placeholder" disabled="@Disabled" readonly="@ReadOnly" maxlength="@MaxLength"
+           aria-label="@AriaLabel" aria-invalid="@(IsInvalid ? "true" : null)" @onchange="e => SetValueAsync((string?)e.Value)" @oninput="OnInput" @attributes="AdditionalAttributes" />
+    @if (Suffix is not null)
+    {
+        <span class="az-input-box__affix">@Suffix</span>
+    }
+    @if (IsValid)
+    {
+        <span class="az-input-box__affix" style="color:var(--az-success)"><AzIcon Name="@AzIcons.Check" Title="Valid" /></span>
+    }
+</div>
+
+@code {
+    /// <summary>The input's type attribute (text, email, url...).</summary>
+    [Parameter] public string Type { get; set; } = "text";
+    /// <summary>Updates the value on every keystroke instead of on blur/Enter.</summary>
+    [Parameter] public bool Immediate { get; set; }
+    /// <summary>Maximum number of characters.</summary>
+    [Parameter] public int? MaxLength { get; set; }
+    /// <summary>Text shown before the value.</summary>
+    [Parameter] public string? Prefix { get; set; }
+    /// <summary>Text shown after the value (e.g. a domain suffix).</summary>
+    [Parameter] public string? Suffix { get; set; }
+    /// <summary>Shows the green "valid" check mark.</summary>
+    [Parameter] public bool IsValid { get; set; }
+
+    private Task OnInput(ChangeEventArgs e) => Immediate ? SetValueAsync((string?)e.Value) : Task.CompletedTask;
+}

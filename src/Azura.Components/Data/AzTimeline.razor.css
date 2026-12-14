@@ -1,0 +1,14 @@
+.az-timeline { list-style: none; margin: 0; padding: 0; }
+.az-timeline__item { position: relative; display: flex; gap: 12px; padding-bottom: 16px; --c: var(--az-info); }
+.az-timeline__item--success { --c: var(--az-success); }
+.az-timeline__item--warning { --c: var(--az-warning); }
+.az-timeline__item--error { --c: var(--az-error); }
+.az-timeline__item--neutral { --c: var(--az-neutral); }
+.az-timeline__item::before { content: ""; position: absolute; left: 9px; top: 22px; bottom: 2px; width: 1px; background: var(--az-border-2); }
+.az-timeline__item:last-child::before { display: none; }
+.az-timeline__marker { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 20px; height: 20px; color: var(--c); }
+.az-timeline__spin { width: 12px; height: 12px; border: 2px solid var(--az-border-2); border-top-color: var(--c); border-radius: 50%; animation: az-spin 1s linear infinite; }
+.az-timeline__body { flex: 1; min-width: 0; }
+.az-timeline__title { font-weight: 600; }
+.az-timeline__desc { margin-top: 2px; }
+.az-timeline__meta { margin-top: 2px; color: var(--az-fg-2); font-size: var(--az-font-size-sm); }
